@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, applyAction, buildRules, createGame, drawForDealer, legalActions, nextDealer, rankOf, GameState } from '../src/engine';
+import { RULES, applyAction, buildRules, createGame, drawForDealer, legalActions, nextDealer, rankOf, teamOf, GameState } from '../src/engine';
 import { viewFor } from '../server/src/view';
 import { playingState } from './helpers';
 
@@ -12,7 +12,7 @@ const lowest = (round: { card: string }[]) => Math.min(...round.map((d) => rankO
 describe('first dealer: lowest card draw', () => {
   it('config defaults', () => {
     expect(RULES.firstDealer).toBe('lowestCardDraw');
-    expect(RULES.dealerRotation).toBe('loserKeepsDeal');
+    expect(RULES.dealerRotation).toBe('trailingTeamDeals');
   });
 
   it('every player draws one face-up card (no jokers); the lowest deals', () => {
@@ -91,39 +91,91 @@ describe('dealer after each hand', () => {
   };
   const finish = (s: GameState) => applyAction(s, { type: 'END_REVIEW' });
 
-  it("the dealer's team lost the hand (0 points) → the same dealer deals again", () => {
-    const s = finish(play(last(RULES, { tricksWon: [5, 3] }), 'S14', 'H7', 'H8', 'H9')); // team 0 makes 6
-    expect(s.lastResult?.points).toEqual([6, 0]);
-    expect(nextDealer(s)).toBe(3);
-    expect(applyAction(s, { type: 'NEXT_HAND' }).dealer).toBe(3);
-  });
+  // after the last trick: seat 0 (team 0) wins it, so team 0 makes 6 → +6 for team 0
+  const made = (rules: typeof RULES, scores: [number, number]) => finish(play({ ...last(rules, { tricksWon: [5, 3] }), scores }, 'S14', 'H7', 'H8', 'H9'));
+  // …or fails with 4: +12 for team 1
+  const failed = (rules: typeof RULES, scores: [number, number]) => finish(play({ ...last(rules, { tricksWon: [4, 4] }), scores }, 'S14', 'H7', 'H8', 'H9'));
 
-  it("the dealer's team won the hand (scored) → the deal passes to the right, to the losing team", () => {
-    const s = finish(play(last(RULES, { tricksWon: [4, 4] }), 'S14', 'H7', 'H8', 'H9')); // team 0 fails: 12 to team 1
-    expect(s.lastResult?.points).toEqual([0, 12]);
-    const next = applyAction(s, { type: 'NEXT_HAND' });
-    expect(next.dealer).toBe(0); // seat 0: right of seat 3, on the losing team
-    expect(next.currentPlayer).toBe(1);
-  });
-
-  it("caught reneging counts as a loss for the dealer's team", () => {
-    // seat 3 (dealer, team 1) reneges and is caught: team 1 scores 0 → seat 3 deals again
-    let s = playingState({
-      trump: 'S', bidder: 0, bid: 6, tricksPlayed: 6, tricksWon: [4, 2],
-      hands: [['H14', 'C14', 'D14'], ['H9', 'C9', 'D9'], ['H8', 'C8', 'D8'], ['H7', 'D7', 'C7']],
+  describe("'trailingTeamDeals' (default): by the overall game score", () => {
+    it("the dealer's team is behind in the total → the same dealer deals again", () => {
+      const s = made(RULES, [0, 0]); // dealer team 1 now 0, team 0 has 6
+      expect(s.scores).toEqual([6, 0]);
+      expect(nextDealer(s)).toBe(3);
+      expect(applyAction(s, { type: 'NEXT_HAND' }).dealer).toBe(3);
     });
-    s = { ...s, dealer: 3 };
-    s = play(s, 'H14', 'H9', 'H8', 'D7'); // seat 3 holds H7 but plays D7
-    s = play(s, 'C14', 'C9', 'C8', 'H7'); // and shows H7 later
-    s = applyAction(s, { type: 'CATCH', player: 0, accused: 3, trick: 0 });
-    expect(s.lastResult?.points).toEqual([12, 0]);
-    expect(nextDealer(s)).toBe(3);
+
+    it("the dealer's team is ahead in the total → the deal passes to the right, to the trailing team", () => {
+      const s = failed(RULES, [0, 0]); // dealer team 1 scores 12 → ahead 12–0
+      expect(s.scores).toEqual([0, 12]);
+      const next = applyAction(s, { type: 'NEXT_HAND' });
+      expect(next.dealer).toBe(0); // seat 0: right of seat 3 (counter-clockwise), on the trailing team
+      expect(next.currentPlayer).toBe(1);
+    });
+
+    it('it is the total that counts, not the last hand: winning a hand while still behind keeps the deal', () => {
+      const s = failed(RULES, [20, 0]); // dealer team 1 wins this hand (+12) but trails 20–12
+      expect(s.lastResult?.points).toEqual([0, 12]);
+      expect(s.scores).toEqual([20, 12]);
+      expect(nextDealer(s)).toBe(3);
+    });
+
+    it('…and losing a hand while still ahead passes the deal', () => {
+      const s = made(RULES, [0, 30]); // dealer team 1 scores 0 this hand but leads 30–6
+      expect(s.lastResult?.points).toEqual([6, 0]);
+      expect(nextDealer(s)).toBe(0);
+    });
+
+    it('a tied total → the same dealer deals again', () => {
+      const s = made(RULES, [0, 6]); // 6–6
+      expect(s.scores).toEqual([6, 6]);
+      expect(nextDealer(s)).toBe(3);
+      expect(applyAction(s, { type: 'NEXT_HAND' }).dealer).toBe(3);
+    });
+
+    it('a caught renege counts through the total score too', () => {
+      // seat 3 (dealer, team 1) reneges and is caught: team 0 gets 12 → team 1 behind → seat 3 deals again
+      let s = playingState({
+        trump: 'S', bidder: 0, bid: 6, tricksPlayed: 6, tricksWon: [4, 2],
+        hands: [['H14', 'C14', 'D14'], ['H9', 'C9', 'D9'], ['H8', 'C8', 'D8'], ['H7', 'D7', 'C7']],
+      });
+      s = { ...s, dealer: 3, scores: [0, 0] };
+      s = play(s, 'H14', 'H9', 'H8', 'D7'); // seat 3 holds H7 but plays D7
+      s = play(s, 'C14', 'C9', 'C8', 'H7'); // and shows H7 later
+      s = applyAction(s, { type: 'CATCH', player: 0, accused: 3, trick: 0 });
+      expect(s.scores).toEqual([12, 0]);
+      expect(nextDealer(s)).toBe(3);
+    });
+
+    it('in Bo 6 the deal also passes to the dealer\'s right when ahead', () => {
+      const g = createGame(buildRules('default', { firstDealer: 4 }), 'bo6', 5);
+      const s: GameState = { ...g, phase: 'handOver' };
+      const dt = teamOf(g, 4);
+      const ahead: [number, number] = [0, 0];
+      ahead[dt] = 10;
+      expect(nextDealer({ ...s, scores: ahead })).toBe(5);
+      const behind: [number, number] = [0, 0];
+      behind[1 - dt] = 10;
+      expect(nextDealer({ ...s, scores: behind })).toBe(4);
+    });
+  });
+
+  describe("'loserKeepsDeal' (option): by the last hand", () => {
+    const rules = buildRules('default', { dealerRotation: 'loserKeepsDeal' });
+    it("the dealer's team scored 0 in the hand → the same dealer deals again, whatever the total", () => {
+      const s = made(rules, [0, 30]);
+      expect(s.lastResult?.points).toEqual([6, 0]);
+      expect(nextDealer(s)).toBe(3);
+    });
+    it("the dealer's team scored → the deal passes to the right, whatever the total", () => {
+      const s = failed(rules, [20, 0]);
+      expect(nextDealer(s)).toBe(0);
+    });
   });
 
   it("'alwaysRotate' passes the deal every hand", () => {
     const rules = buildRules('default', { dealerRotation: 'alwaysRotate' });
-    const s = finish(play(last(rules, { tricksWon: [5, 3] }), 'S14', 'H7', 'H8', 'H9'));
-    expect(nextDealer(s)).toBe(0);
+    expect(nextDealer(made(rules, [0, 0]))).toBe(0);
+    expect(nextDealer(failed(rules, [0, 0]))).toBe(0);
   });
 
   it('the score pad records who dealt each hand', () => {

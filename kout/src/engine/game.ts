@@ -272,8 +272,15 @@ export function drawForDealer(rules: RulesConfig, mode: ModeId, seed: number): [
 
 /** The next hand's dealer, per rules.dealerRotation. */
 export function nextDealer(state: GameState): number {
-  if (state.rules.dealerRotation === 'alwaysRotate' || !state.lastResult) return nextSeat(state, state.dealer);
+  if (state.rules.dealerRotation === 'alwaysRotate') return nextSeat(state, state.dealer);
   const dealerTeam = teamOf(state, state.dealer);
+  if (state.rules.dealerRotation === 'trailingTeamDeals') {
+    // by the total game score: the dealer's team ahead → pass to the right (the trailing team);
+    // behind or tied → the same dealer again
+    const ahead = state.scores[dealerTeam] > state.scores[1 - dealerTeam];
+    return ahead ? nextSeat(state, state.dealer) : state.dealer;
+  }
+  if (!state.lastResult) return nextSeat(state, state.dealer);
   const dealerTeamScored = state.lastResult.points[dealerTeam] > 0;
   // the dealer's team lost (0 points): same dealer again; it scored: pass to the right (the losing team)
   return dealerTeamScored ? nextSeat(state, state.dealer) : state.dealer;

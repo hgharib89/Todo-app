@@ -110,7 +110,10 @@ describe('rules text for the dealer (الخبّاص)', () => {
     const { describeDealer } = await import('../src/ui/rulesText');
     const t = describeDealer(RULES).join(' ');
     expect(t).toContain('أصغر ورقة تخبّص');
-    expect(t).toContain('يخبّص نفسه مرة ثانية');
+    expect(t).toContain('مجموع النقاط');
+    expect(t).toContain('متأخر أو متعادل يخبّص نفسه مرة ثانية');
+    expect(t).toContain('متقدم، التخبيص ينتقل للي على يمينه');
+    expect(describeDealer(buildRules('default', { dealerRotation: 'loserKeepsDeal' })).join(' ')).toContain('ما سجّل ولا نقطة');
     const other = describeDealer(buildRules('default', { firstDealer: 'random', dealerRotation: 'alwaysRotate' })).join(' ');
     expect(other).toContain('عشوائياً');
     expect(other).toContain('ينتقل للي على يمين الخبّاص');
