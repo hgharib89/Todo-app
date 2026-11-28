@@ -249,17 +249,22 @@ export interface RulesConfig {
   firstDealer: 'lowestCardDraw' | 'random' | number;
   /**
    * من يخبّص بعد كل يد:
+   *   - 'trailingTeamDeals' = حسب مجموع النقاط في اللعبة (مو نتيجة آخر يد): إذا فريق الخبّاص متأخر أو متعادل
+   *                        يخبّص نفس الشخص مرة ثانية؛ وإذا فريقه متقدم، التخبيص ينتقل للي على يمينه (من الفريق المتأخر).
    *   - 'loserKeepsDeal' = إذا فريق الخبّاص خسر اليد (ما سجّل ولا نقطة، حتى لو انكشف قطعه) يخبّص نفس الشخص مرة ثانية؛
    *                        وإذا فريقه سجّل نقاط، التخبيص ينتقل للي على يمينه (من الفريق الخسران).
    *   - 'alwaysRotate'   = التخبيص ينتقل للي على اليمين كل يد.
    * Who deals after each hand:
+   *   - 'trailingTeamDeals' = by the OVERALL game score (not the last hand): if the dealer's team is behind or
+   *                        tied, the same player deals again; if it is ahead, the deal passes to the player on the
+   *                        dealer's right (counter-clockwise), who is on the trailing team.
    *   - 'loserKeepsDeal' = if the dealer's team LOST the hand (scored 0, including being caught reneging) the same
    *                        player deals again; if it scored points, the deal passes to the player on the dealer's
    *                        right (counter-clockwise), who is on the losing team.
    *   - 'alwaysRotate'   = the deal passes to the right every hand.
    * After an all-pass redeal (only when forceDealerIfAllPass is off) the deal always passes to the right.
    */
-  dealerRotation: 'loserKeepsDeal' | 'alwaysRotate';
+  dealerRotation: 'trailingTeamDeals' | 'loserKeepsDeal' | 'alwaysRotate';
   /** إعدادات الجوكر النشطة (تُستبدل بالإعداد الجاهز المختار) / active joker rules (replaced by the chosen preset) */
   jokers: JokerRules;
   /** الإعداد الجاهز للجوكر المختار افتراضياً / default joker preset */
@@ -468,7 +473,7 @@ export const RULES: RulesConfig = {
   firstLead: 'rightOfBidder',
   bo4Removed6s: ['6D', '6C'],
   firstDealer: 'lowestCardDraw',
-  dealerRotation: 'loserKeepsDeal',
+  dealerRotation: 'trailingTeamDeals',
 
   activeJokerPreset: 'default',
   jokerPresets: JOKER_PRESETS,

@@ -59,7 +59,7 @@ The engine reads every rule value from this file, and each option has a comment 
 | `firstLead` | who leads the first card of the hand: `'rightOfBidder'` (default: the player to the winning bidder's right; the bidder still chooses trump), `'bidder'` or `'rightOfDealer'`. After that the trick winner leads |
 | `bo4Removed6s` | the 6s removed from the Bo 4 deck, written rank + suit: default `['6D', '6C']` (the 6♠ and 6♥ stay), giving 36 cards |
 | `firstDealer` | first dealer (الخبّاص) of each game: `'lowestCardDraw'` (default: everyone draws a face-up card, no jokers; the lowest deals, 2 lowest and Ace highest; ties draw again), `'random'`, or a seat number |
-| `dealerRotation` | `'loserKeepsDeal'` (default: if the dealer's team scored 0 in the hand, including being caught reneging, the same player deals again; if it scored, the deal passes to the right) or `'alwaysRotate'` |
+| `dealerRotation` | `'trailingTeamDeals'` (default: by the overall game score — if the dealer's team is behind or tied, the same player deals again; if it is ahead, the deal passes to the right, to the trailing team), `'loserKeepsDeal'` (by the last hand: if the dealer's team scored 0, including being caught reneging, the same player deals again; otherwise the deal passes to the right) or `'alwaysRotate'` |
 | `jokerPresets` + `activeJokerPreset` | the four joker presets (see below) |
 | `playToLastCard` | `true` (default): every hand is played to the last card. `false`: stop as soon as the bid is made or can no longer be made |
 | `renege` | reneging and catching (القطع و«أكاشف»), see below: `allowRenege`, `renegePenaltyMultiplier`, `wrongCatchPenalty`, `botCatchChance`, `botRenegeChance` |

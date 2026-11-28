@@ -161,9 +161,10 @@ describe('full random games (invariants)', () => {
         const prev = s;
         s = applyAction(s, acts[rnd % acts.length]);
         if (prev.phase === 'handOver' && s.phase === 'bidding') {
-          // the dealer's team scored → the deal passes to the right; it lost → same dealer
-          const scored = prev.lastResult!.points[teamOf(prev, prev.dealer)] > 0;
-          expect(s.dealer).toBe(scored ? (prev.dealer + 1) % s.numPlayers : prev.dealer);
+          // by the total score: the dealer's team ahead → the deal passes to the right; behind or tied → same dealer
+          const dt = teamOf(prev, prev.dealer);
+          const ahead = prev.scores[dt] > prev.scores[1 - dt];
+          expect(s.dealer).toBe(ahead ? (prev.dealer + 1) % s.numPlayers : prev.dealer);
         }
         if (s.phase === 'handOver' || s.phase === 'gameOver') {
           const h = s.lastResult!;
