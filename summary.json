@@ -1,0 +1,63 @@
+{
+ "started": "2026-12-03T04:30:07.386412Z",
+ "dry_run": false,
+ "stores": {
+  "union-coop-1071": {
+   "store": "تعاونية الاتحاد",
+   "flyers": []
+  },
+  "carrefour-hyper-1049": {
+   "store": "كارفور",
+   "flyers": []
+  },
+  "lulu-1047": {
+   "store": "لولو هايبرماركت",
+   "flyers": [
+    {
+     "id": "495433",
+     "url": "https://clicflyer.com/shoppers/en/oman/dubai/flyers/lulu-wow-world-of-wellness-offers--495433",
+     "until": "2026-12-05",
+     "skipped": "already read"
+    }
+   ]
+  },
+  "nesto-1100": {
+   "store": "نستو",
+   "flyers": [
+    {
+     "id": "497641",
+     "url": "https://clicflyer.com/shoppers/en/oman/dubai/flyers/nesto-cheese-carnivals-offers--497641",
+     "until": "2026-12-06",
+     "pages": 2,
+     "offers": 28,
+     "page_errors": 0
+    }
+   ]
+  },
+  "choithrams-1046": {
+   "store": "تشويترامز",
+   "flyers": []
+  },
+  "emirates-co-op-1056": {
+   "store": "جمعية الإمارات التعاونية",
+   "flyers": []
+  },
+  "grandiose-supermarket-1354": {
+   "store": "جرانديوز",
+   "flyers": []
+  },
+  "adcoop-1059": {
+   "store": "تعاونية أبوظبي",
+   "flyers": []
+  },
+  "sharjah-coop": {
+   "store": "جمعية الشارقة التعاونية",
+   "site": "https://www.sharjahcoop.ae",
+   "offers": 462
+  }
+ },
+ "removed_flyers": [
+  "auto:cf497696"
+ ],
+ "finished": "2026-12-03T04:32:23.940765Z"
+}
