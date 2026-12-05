@@ -6,4 +6,6 @@
 
 **🛒 [وفرلي · Wafrly — find the cheapest grocery offers at UAE co-ops and supermarkets](https://hgharib89.github.io/Todo-app/ration/)** · source in [`ration/`](ration/)
 
+**🏦 [بنك الشناصية · Shanasiya Bank — Islamic digital banking prototype (jamiya, zakat, gold savings)](https://hgharib89.github.io/Todo-app/shanasiya/)** · single-file source in [`shanasiya/index.html`](shanasiya/index.html)
+
 Also in this repo: a simple to-do app ([`index.html`](index.html)).

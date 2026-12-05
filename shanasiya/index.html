@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<!-- ============================================================
+     بنك الشناصية · Shanasiya Bank
+     Interactive prototype of a digital Islamic bank (UAE).
+     Single file: HTML + CSS + JavaScript. No libraries except Google Fonts.
+     All data is demo data, persisted in localStorage.
+     ============================================================ -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F4EF">
+<meta name="description" content="بنك الشناصية — نموذج أولي لبنك إسلامي رقمي في الإمارات">
+
+<!-- PWA / home-screen install (iOS + Android) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="الشناصية">
+<meta name="application-name" content="Shanasiya Bank">
+<meta name="format-detection" content="telephone=no">
+<!-- Static SVG icon (favicon); PNG icons + manifest are generated at startup by JS (see setupPWA) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F5C4D'/%3E%3Cpath d='M18 50V30a14 14 0 0 1 28 0v20' fill='none' stroke='%23B8862B' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='38' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="apple-icon" href="">
+<link rel="manifest" id="manifest-link" href="">
+
+<title>بنك الشناصية · Shanasiya Bank</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   1. Design tokens
+   ============================================================ */
+:root{
+  --bg:#F5F4EF;
+  --card:#FFFFFF;
+  --pri:#0F5C4D;          /* primary dark green */
+  --pri-dark:#0A4237;
+  --pri-soft:#E4EFEB;
+  --gold:#B8862B;         /* gold accent */
+  --gold-soft:#F5ECDA;
+  --ink:#1B2421;
+  --muted:#6C7571;
+  --line:#E8E5DC;
+  --danger:#B3432E;
+  --danger-soft:#F9E7E2;
+  --ok:#1D7A55;
+  --radius:20px;
+  --sat:env(safe-area-inset-top, 0px);
+  --sab:env(safe-area-inset-bottom, 0px);
+  --nav-h:68px;
+  --font:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,-apple-system,sans-serif;
+}
+html[lang="en"]{ --font:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif; }
+
+/* ============================================================
+   2. Base
+   ============================================================ */
+*{ box-sizing:border-box; }
+html,body{ margin:0; background:var(--bg); }
+body{
+  font-family:var(--font); color:var(--ink); font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:none; min-height:100dvh;
+}
+button,input,select{ font:inherit; color:inherit; }
+button{ cursor:pointer; -webkit-user-select:none; user-select:none; }
+h1,h2,h3,p{ margin:0; }
+bdi{ unicode-bidi:isolate; }
+.svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+[dir="rtl"] .flip{ transform:scaleX(-1); }
+.muted{ color:var(--muted); }
+.small{ font-size:13px; }
+.pos{ color:var(--ok); }
+.neg{ color:var(--ink); }
+[hidden]{ display:none !important; }
+
+/* App shell (centered on large screens) */
+.app{
+  max-width:480px; margin:0 auto; min-height:100dvh;
+  padding-bottom:calc(var(--nav-h) + var(--sab) + 20px);
+}
+.app.in-flow{ padding-bottom:calc(var(--sab) + 24px); }
+
+/* ============================================================
+   3. Header (sticky, respects the top safe area)
+   ============================================================ */
+.top{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; gap:12px;
+  padding:calc(var(--sat) + 12px) 20px 12px;
+  background:rgba(245,244,239,.9);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+.top h1{ font-size:20px; font-weight:700; flex:1; }
+.icon-btn{
+  width:42px; height:42px; border-radius:14px; border:1px solid var(--line);
+  background:#fff; display:grid; place-items:center; flex:none;
+}
+.lang-btn{
+  height:38px; min-width:46px; padding:0 12px; border-radius:12px;
+  border:1px solid var(--line); background:#fff; font-weight:700; font-size:14px; color:var(--pri);
+  font-family:'IBM Plex Sans Arabic','IBM Plex Sans',sans-serif; flex:none;
+}
+.avatar{
+  width:44px; height:44px; border-radius:50%; border:2px solid var(--gold);
+  background:var(--pri); color:#fff; font-weight:700; font-size:18px; display:grid; place-items:center; flex:none;
+}
+.greet{ flex:1; display:flex; flex-direction:column; line-height:1.25; }
+.greet small{ color:var(--muted); font-size:13px; }
+.greet strong{ font-size:18px; }
+
+/* ============================================================
+   4. Layout + cards
+   ============================================================ */
+.content{ padding:4px 20px 8px; display:flex; flex-direction:column; gap:16px; }
+.card{
+  background:var(--card); border-radius:var(--radius); padding:18px;
+  border:1px solid #EEEBE2; box-shadow:0 1px 2px rgba(16,30,25,.03),0 6px 18px rgba(16,30,25,.04);
+}
+.card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.card-head h2{ font-size:16px; font-weight:700; }
+.section-title{ font-size:16px; font-weight:700; margin:4px 2px -4px; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.row{ display:flex; align-items:center; gap:12px; }
+.between{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.link{ background:none; border:0; padding:0; color:var(--pri); font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:4px; }
+.link .svg{ width:16px; height:16px; }
+
+/* Balance card */
+.balance-card{
+  position:relative; overflow:hidden; border-radius:24px; padding:22px 20px 18px; color:#fff;
+  background:linear-gradient(140deg,#13705E 0%,var(--pri) 45%,var(--pri-dark) 100%);
+  box-shadow:0 12px 28px rgba(15,92,77,.25);
+}
+.balance-card::before{ /* decorative gold arch */
+  content:""; position:absolute; inset-inline-end:-70px; top:-50px; width:160px; height:190px;
+  border:12px solid rgba(184,134,43,.22); border-bottom:0; border-radius:90px 90px 0 0; pointer-events:none;
+}
+.balance-card > *{ position:relative; }
+.bc-label{ font-size:13px; opacity:.85; }
+.bc-num{ font-size:32px; font-weight:700; margin:4px 0 2px; letter-spacing:-.3px; }
+.bc-num .cur{ font-size:16px; font-weight:500; opacity:.85; }
+.bc-iban{ font-size:12px; opacity:.7; letter-spacing:.5px; direction:ltr; text-align:end; unicode-bidi:isolate; }
+[dir="rtl"] .bc-iban{ text-align:start; }
+.bc-actions{ position:relative; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+.bc-actions button{
+  height:48px; border-radius:14px; border:0; font-weight:700; font-size:15px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn-light{ background:#fff; color:var(--pri); }
+.btn-goldfill{ background:var(--gold); color:#fff; }
+
+/* Tip card */
+.tip{ background:linear-gradient(0deg,#fff,#fff); border-inline-start:4px solid var(--gold); }
+.tip-head{ display:flex; align-items:center; gap:8px; color:var(--gold); font-weight:700; font-size:14px; margin-bottom:6px; }
+.tip p{ font-size:14.5px; margin-bottom:10px; }
+
+/* Mini cards (home) */
+.mini{ text-align:start; border:1px solid #EEEBE2; background:#fff; border-radius:var(--radius); padding:16px; display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 18px rgba(16,30,25,.04); }
+.mini .mini-ic{ width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:var(--pri-soft); color:var(--pri); }
+.mini.gold .mini-ic{ background:var(--gold-soft); color:var(--gold); }
+.mini b{ font-size:17px; }
+.mini .t{ font-size:13px; color:var(--muted); }
+
+/* Transactions */
+.tx-list{ display:flex; flex-direction:column; }
+.tx{ display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #F0EEE7; }
+.tx:last-child{ border-bottom:0; }
+.tx-ic{ width:40px; height:40px; border-radius:13px; display:grid; place-items:center; background:#F2F1EB; color:var(--muted); flex:none; }
+.tx-ic.in{ background:var(--pri-soft); color:var(--pri); }
+.tx-ic.gold{ background:var(--gold-soft); color:var(--gold); }
+.tx-main{ flex:1; min-width:0; }
+.tx-title{ font-weight:600; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tx-date{ font-size:12.5px; color:var(--muted); }
+.tx-amt{ font-weight:700; font-size:14.5px; white-space:nowrap; }
+.empty{ text-align:center; color:var(--muted); padding:18px 0; font-size:14px; }
+
+/* ============================================================
+   5. Buttons, inputs, chips, bars
+   ============================================================ */
+.btn{
+  width:100%; height:52px; border:0; border-radius:15px; background:var(--pri); color:#fff;
+  font-weight:700; font-size:16px; display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:transform .1s, opacity .2s;
+}
+.btn:active,.bc-actions button:active,.mini:active,.ben:active,.chip:active{ transform:scale(.98); }
+.btn.secondary{ background:var(--pri-soft); color:var(--pri); }
+.btn.gold{ background:var(--gold); }
+.btn.ghost{ background:transparent; color:var(--muted); border:1px solid var(--line); }
+.btn.danger{ background:var(--danger); }
+.btn.danger-ghost{ background:transparent; color:var(--danger); border:1px solid #EBCFC8; }
+.btn.sm{ height:42px; font-size:14px; border-radius:12px; }
+.btn-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.field{ display:flex; flex-direction:column; gap:6px; }
+.field label{ font-size:13.5px; font-weight:600; color:#3D4642; }
+.input,select.input{
+  height:52px; border:1.5px solid var(--line); border-radius:14px; padding:0 14px; background:#FBFAF6;
+  font-size:16px; outline:none; width:100%; transition:border-color .15s, background .15s;
+}
+.input:focus{ border-color:var(--pri); background:#fff; }
+.input.invalid{ border-color:var(--danger); background:var(--danger-soft); }
+.input.ltr{ direction:ltr; text-align:left; }
+.input.big{ height:68px; font-size:30px; font-weight:700; text-align:center; direction:ltr; }
+select.input{ -webkit-appearance:none; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236C7571' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-size:18px; background-position:left 14px center; }
+[dir="ltr"] select.input{ background-position:right 14px center; }
+.form{ display:flex; flex-direction:column; gap:14px; }
+.hint{ font-size:13px; color:var(--muted); text-align:center; }
+
+.chips{ display:flex; gap:8px; flex-wrap:wrap; }
+.chips.center{ justify-content:center; }
+.chip{
+  border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 14px;
+  font-size:14px; font-weight:600; color:var(--pri);
+}
+.bar{ height:8px; background:#EFEDE5; border-radius:99px; overflow:hidden; }
+.bar > i{ display:block; height:100%; background:var(--pri); border-radius:99px; transition:width .5s; }
+.bar.over > i{ background:var(--danger); }
+.bar.gold > i{ background:var(--gold); }
+.pill{ display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; white-space:nowrap; }
+.pill.ok{ background:var(--pri-soft); color:var(--pri); }
+.pill.warn{ background:var(--danger-soft); color:var(--danger); }
+.pill.gold{ background:var(--gold-soft); color:var(--gold); }
+.pill.grey{ background:#F0EEE7; color:var(--muted); }
+
+/* ============================================================
+   6. Bottom navigation (fixed, respects the bottom safe area)
+   ============================================================ */
+.nav{
+  position:fixed; bottom:0; left:0; right:0; z-index:30; max-width:480px; margin:0 auto;
+  display:grid; grid-template-columns:repeat(5,1fr);
+  background:rgba(255,255,255,.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border-top:1px solid var(--line); padding:6px 6px calc(var(--sab) + 6px);
+}
+.nav button{
+  border:0; background:none; height:var(--nav-h); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  color:#8A928E; font-size:11.5px; font-weight:600;
+}
+.nav .nav-ic{ width:50px; height:30px; border-radius:99px; display:grid; place-items:center; transition:background .2s; }
+.nav button.active{ color:var(--pri); }
+.nav button.active .nav-ic{ background:var(--pri-soft); }
+
+/* ============================================================
+   7. Flows (transfer / deposit)
+   ============================================================ */
+.steps{ display:flex; gap:6px; padding:0 20px 6px; }
+.steps i{ flex:1; height:4px; border-radius:4px; background:#E3E0D6; }
+.steps i.on{ background:var(--pri); }
+.ben{
+  width:100%; display:flex; align-items:center; gap:12px; text-align:start;
+  padding:14px; background:#fff; border:1px solid #EEEBE2; border-radius:16px;
+}
+.ben + .ben{ margin-top:10px; }
+.ben-av{ width:44px; height:44px; border-radius:50%; background:var(--gold-soft); color:var(--gold); display:grid; place-items:center; font-weight:700; flex:none; }
+.ben-main{ flex:1; min-width:0; }
+.ben-main b{ display:block; font-size:15px; }
+.ben-main span{ font-size:12.5px; color:var(--muted); }
+.ben.add{ border-style:dashed; border-color:#CFE0D9; color:var(--pri); font-weight:700; }
+.ben.add .ben-av{ background:var(--pri-soft); color:var(--pri); }
+.ben.selected{ border-color:var(--pri); box-shadow:0 0 0 2px var(--pri-soft); }
+.src{ display:flex; flex-direction:column; gap:10px; }
+.check-dot{ width:22px; height:22px; border-radius:50%; border:2px solid #CFCBBF; flex:none; display:grid; place-items:center; }
+.ben.selected .check-dot{ border-color:var(--pri); background:var(--pri); }
+.ben.selected .check-dot::after{ content:""; width:8px; height:8px; background:#fff; border-radius:50%; }
+
+.summary{ display:flex; flex-direction:column; }
+.summary .line{ display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #F0EEE7; font-size:14.5px; }
+.summary .line:last-child{ border-bottom:0; }
+.summary .line span:first-child{ color:var(--muted); }
+.summary .line span:last-child{ font-weight:600; text-align:end; }
+.summary .line.total span{ font-size:16px; font-weight:700; color:var(--ink); }
+.big-amt{ text-align:center; font-size:34px; font-weight:700; padding:8px 0 2px; }
+.big-amt .cur{ font-size:17px; font-weight:500; color:var(--muted); }
+
+.success{ text-align:center; padding:26px 4px 10px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.success-ic{
+  width:92px; height:92px; border-radius:50%; background:var(--pri); color:#fff; display:grid; place-items:center;
+  box-shadow:0 0 0 12px var(--pri-soft); animation:pop .45s cubic-bezier(.2,1.4,.4,1);
+}
+.success-ic .svg{ width:46px; height:46px; stroke-width:2.6; }
+.success h2{ font-size:21px; margin-top:12px; }
+@keyframes pop{ from{ transform:scale(.4); opacity:0; } to{ transform:scale(1); opacity:1; } }
+
+/* ============================================================
+   8. Assistant (spending + chat)
+   ============================================================ */
+.cat-row{ display:flex; flex-direction:column; gap:6px; padding:9px 0; }
+.cat-row .between span{ font-size:14px; }
+.cat-name{ display:flex; align-items:center; gap:8px; font-weight:600; }
+.cat-name .svg{ width:18px; height:18px; color:var(--muted); }
+.cat-amt{ font-size:13px; color:var(--muted); }
+.cat-amt b{ color:var(--ink); }
+.chat{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+.msg{ max-width:86%; padding:10px 14px; border-radius:18px; font-size:14.5px; line-height:1.55; animation:fadeUp .25s ease; white-space:pre-line; }
+.msg.bot{ background:#F2F1EB; align-self:flex-start; border-start-start-radius:6px; }
+.msg.me{ background:var(--pri); color:#fff; align-self:flex-end; border-start-end-radius:6px; }
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+/* ============================================================
+   9. Jamiya
+   ============================================================ */
+.hero{
+  border-radius:24px; padding:20px; color:#fff; position:relative; overflow:hidden;
+  background:linear-gradient(140deg,#13705E,var(--pri) 55%,var(--pri-dark));
+}
+.hero.goldbg{ background:linear-gradient(140deg,#CFA04A,var(--gold) 55%,#946A1E); }
+.hero .muted-w{ opacity:.82; font-size:13px; }
+.hero h2{ font-size:20px; }
+.hero .big{ font-size:30px; font-weight:700; margin:4px 0; }
+.hero .big .cur{ font-size:15px; font-weight:500; opacity:.85; }
+.hero-stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.hero-stats div{ background:rgba(255,255,255,.12); border-radius:14px; padding:10px 12px; }
+.hero-stats small{ display:block; opacity:.8; font-size:12px; }
+.hero-stats b{ font-size:15px; }
+.hero .hero-btn{ margin-top:14px; background:#fff; color:var(--pri); }
+.hero.goldbg .hero-btn{ color:#8A6317; }
+.member{ display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #F0EEE7; }
+.member:last-child{ border-bottom:0; }
+.turn-no{ width:34px; height:34px; border-radius:11px; background:#F2F1EB; display:grid; place-items:center; font-weight:700; font-size:14px; flex:none; }
+.member.me .turn-no{ background:var(--gold); color:#fff; }
+.member.now .turn-no{ background:var(--pri); color:#fff; }
+.member .name{ flex:1; font-weight:600; font-size:14.5px; }
+
+/* ============================================================
+   10. Zakat
+   ============================================================ */
+.zk-line{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #F0EEE7; }
+.zk-line:last-child{ border-bottom:0; }
+.zk-line .lbl b{ display:block; font-size:14.5px; }
+.zk-line .lbl span{ font-size:12.5px; color:var(--muted); }
+.zk-line .val{ font-weight:700; white-space:nowrap; }
+.zk-line .input{ width:140px; height:44px; text-align:center; direction:ltr; }
+.zk-due{ text-align:center; padding:6px 0 14px; }
+.zk-due .big-amt{ color:var(--pri); }
+
+/* ============================================================
+   11. Savings goals
+   ============================================================ */
+.goal{ display:flex; flex-direction:column; gap:10px; }
+.goal-ic{ width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:var(--gold-soft); color:var(--gold); flex:none; }
+.goal-top{ display:flex; align-items:center; gap:12px; }
+.goal-top .t{ flex:1; }
+.goal-top b{ display:block; font-size:16px; }
+.goal-top span{ font-size:13px; color:var(--muted); }
+.pct{ font-weight:700; color:var(--gold); }
+
+/* ============================================================
+   12. Bottom sheet + toast
+   ============================================================ */
+.backdrop{ position:fixed; inset:0; z-index:50; background:rgba(14,26,22,.42); animation:fade .2s ease; }
+.sheet{
+  position:fixed; z-index:51; left:0; right:0; bottom:0; max-width:480px; margin:0 auto;
+  background:#fff; border-radius:26px 26px 0 0; padding:10px 20px calc(var(--sab) + 20px);
+  max-height:88dvh; overflow-y:auto; animation:slideUp .28s cubic-bezier(.2,.9,.3,1);
+}
+.grabber{ width:40px; height:5px; border-radius:5px; background:#DDD9CE; margin:0 auto 12px; }
+.sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.sheet-head h2{ font-size:18px; }
+.sheet .icon-btn{ width:38px; height:38px; border-radius:12px; }
+@keyframes slideUp{ from{ transform:translateY(100%); } to{ transform:none; } }
+@keyframes fade{ from{ opacity:0; } to{ opacity:1; } }
+
+.toast{
+  position:fixed; z-index:80; left:50%; top:calc(var(--sat) + 14px); transform:translate(-50%,-20px);
+  background:var(--ink); color:#fff; padding:12px 18px; border-radius:16px; font-size:14.5px; font-weight:600;
+  max-width:calc(100% - 40px); width:max-content; opacity:0; pointer-events:none; transition:all .25s;
+  box-shadow:0 10px 30px rgba(0,0,0,.18); text-align:center;
+}
+.toast.show{ opacity:1; transform:translate(-50%,0); }
+.toast.err{ background:var(--danger); }
+.toast.ok{ background:var(--pri); }
+
+.demo-note{ text-align:center; font-size:12px; color:#9AA19D; padding:6px 0 0; }
+</style>
+</head>
+<body>
+
+<div id="app" class="app"></div>
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   1. CONSTANTS
+   ============================================================ */
+const STORE_KEY   = 'shanasiya-bank:v1';
+const NISAB_GRAMS = 85;      // nisab = value of 85 g of gold
+const ZAKAT_RATE  = 0.025;   // 2.5%
+
+/** Monthly budget per spending category (AED) — drives the assistant bars and tips. */
+/** Commitments (jamiya, zakat) are tracked but never flagged as "over budget". */
+const COMMITMENTS = ['jamiya', 'charity'];
+const BUDGETS = { groceries:2000, dining:800, transport:700, bills:1500, shopping:1000, transfers:3000, jamiya:2500, charity:3000 };
+
+/** Icon used for each transaction category. */
+const CAT_ICON = {
+  income:'wallet', deposit:'down', groceries:'cart', dining:'food', transport:'car', bills:'bolt',
+  shopping:'bag', transfers:'send', jamiya:'users', charity:'heart', savings:'goldbar'
+};
+
+/** Names used to fill the members of a new jamiya. */
+const NAME_POOL = [
+  {ar:'مريم',en:'Maryam'},{ar:'سالم',en:'Salem'},{ar:'عائشة',en:'Aisha'},{ar:'خالد',en:'Khalid'},
+  {ar:'نورة',en:'Noura'},{ar:'راشد',en:'Rashid'},{ar:'شمّة',en:'Shamma'},{ar:'سعيد',en:'Saeed'},
+  {ar:'موزة',en:'Moza'},{ar:'عبدالله',en:'Abdulla'},{ar:'ميثاء',en:'Maitha'}
+];
+
+const GOAL_ICON = { wedding:'ring', hajj:'kaaba', car:'car' };
+
+/* ============================================================
+   2. TRANSLATIONS (Arabic RTL + English LTR)
+   ============================================================ */
+const I18N = {
+  ar:{
+    appName:'بنك الشناصية', langBtn:'EN',
+    navHome:'الرئيسية', navAssistant:'المساعد', navJamiya:'الجمعية', navZakat:'الزكاة', navSavings:'الادخار',
+    morning:'صباح الخير', evening:'مساء الخير',
+    currentAccount:'الحساب الجاري', transfer:'تحويل', deposit:'إيداع',
+    aiTip:'نصيحة المساعد الذكي', askAssistant:'اسأل المساعد',
+    goldSavings:'ادخار الذهب', g:'غ', grams:'غرام',
+    recentTx:'آخر العمليات', viewAll:'عرض الكل', allTx:'كل العمليات', noTx:'لا توجد عمليات بعد',
+    noJamiya:'لا توجد جمعية', createOne:'أنشئ جمعيتك الآن',
+    turnNow:'دورك هذا الشهر', turnIn:'دورك بعد {n}', turnDone:'استلمت دورك', jamiyaFinished:'اكتملت الجمعية',
+    paidThis:'القسط مدفوع', unpaidThis:'القسط غير مدفوع',
+    tipOver:'تجاوزت ميزانية {cat} بمقدار {x} هذا الشهر. جرّب تخفّفها الأسبوع الجاي وحوّل الفرق لأهداف الادخار.',
+    tipJamiya:'لا تنسَ تدفع قسط الجمعية ({x}) قبل نهاية الشهر عشان ما تتأخر على الأعضاء.',
+    tipGoal:'باقي لك {x} على هدف {goal}. إضافة 500 درهم شهرياً تقرّبك منه بسرعة.',
+    tipGeneric:'مصاريفك ضمن الميزانية هذا الشهر 👏 فكّر تدّخر جزء من الفائض في الذهب.',
+    // transfer
+    transferTitle:'تحويل أموال', chooseBeneficiary:'اختر المستفيد', addBeneficiary:'إضافة مستفيد جديد',
+    newBeneficiary:'مستفيد جديد', fullName:'الاسم الكامل', bankName:'اسم البنك', iban:'رقم الآيبان (IBAN)',
+    saveContinue:'حفظ ومتابعة', amount:'المبلغ', note:'ملاحظة (اختياري)', continue:'متابعة',
+    availableBal:'الرصيد المتاح: {x}', confirmTransfer:'تأكيد التحويل', reviewDetails:'راجع تفاصيل العملية قبل التأكيد',
+    to:'إلى', bank:'البنك', fee:'الرسوم', free:'مجاناً', total:'الإجمالي', confirm:'تأكيد', cancel:'إلغاء',
+    transferSuccess:'تم التحويل بنجاح', transferSuccessSub:'وصل {x} إلى {name}',
+    reference:'رقم المرجع', done:'تم', newBalance:'الرصيد الجديد', date:'التاريخ',
+    errAmount:'أدخل مبلغاً صحيحاً أكبر من صفر', errBalance:'رصيدك لا يكفي لإتمام العملية',
+    errName:'أدخل اسم المستفيد', errBank:'أدخل اسم البنك',
+    errIban:'رقم الآيبان غير صحيح: يبدأ بـ AE ويتكون من 23 خانة', benSaved:'تمت إضافة المستفيد',
+    // deposit
+    depositTitle:'إيداع أموال', source:'مصدر الإيداع', srcCard:'بطاقة خصم', srcCardSub:'فيزا •••• 7730',
+    srcBank:'تحويل بنكي', srcBankSub:'من حساب في بنك آخر', confirmDeposit:'تأكيد الإيداع',
+    depositSuccess:'تم الإيداع بنجاح', depositSuccessSub:'أُضيف {x} إلى حسابك الجاري', errMaxDeposit:'الحد الأقصى للإيداع 100,000 درهم',
+    // tx titles
+    txTransfer:'تحويل إلى {name}', txDeposit:'إيداع من {src}', txJamiya:'قسط {name}', txJamiyaPayout:'استلام {name}',
+    txGold:'شراء ذهب {g} غ', txZakat:'دفع الزكاة', txGoal:'ادخار: {goal}',
+    // assistant
+    assistantTitle:'المساعد الذكي', monthSpending:'مصاريف {month}', ofBudget:'من {x}', over:'تجاوز',
+    noSpending:'لا توجد مصاريف هذا الشهر', spentTotal:'المجموع', chatTitle:'اسأل المساعد',
+    botHello:'أهلاً {name}! أنا مساعدك المالي. اختر سؤال وأجاوبك من بيانات حسابك.', clearChat:'مسح المحادثة',
+    q_spent:'كم صرفت هذا الشهر؟', q_budget:'وين تجاوزت الميزانية؟', q_save:'كم أقدر أدّخر؟',
+    q_zakat:'كم زكاتي؟', q_jamiya:'متى دوري في الجمعية؟', q_gold:'كم قيمة ذهبي؟',
+    a_spent:'صرفت هذا الشهر {total}.\nأكبر فئة: {cat} بمبلغ {x}.', a_spentNone:'ما صرفت شي هذا الشهر لحد الحين 👌',
+    a_budgetOver:'تجاوزت الميزانية في:\n{list}', a_budgetOk:'ممتاز! كل الفئات ضمن الميزانية هذا الشهر ✅',
+    a_save:'دخلك هذا الشهر {inc} ومصاريفك {sp}، يعني باقي لك {left}.\nأنصحك تدّخر على الأقل {w} (20% من الدخل) في الذهب أو أهداف الادخار.',
+    a_saveNeg:'مصاريفك هذا الشهر ({sp}) أكثر من دخلك ({inc}). خفّف المصاريف غير الضرورية قبل الادخار.',
+    a_zakatDue:'مجموع أموالك الزكوية {total}، وهي فوق النصاب ({nisab}).\nزكاتك المستحقة: {due}.',
+    a_zakatNo:'مجموع أموالك الزكوية {total}، وهي أقل من النصاب ({nisab})، فلا زكاة عليك حالياً.',
+    a_jamiyaNone:'ما عندك جمعية حالياً. تقدر تنشئ وحدة من تبويب "الجمعية".',
+    a_jamiyaNow:'دورك هذا الشهر في "{name}"! راح تستلم {pot} عند إغلاق الشهر.',
+    a_jamiyaIn:'دورك رقم {turn} في "{name}"، يعني بعد {n}. راح تستلم {pot}.',
+    a_jamiyaDone:'استلمت دورك في "{name}" ✅ باقي تكمّل الأقساط للأعضاء.',
+    a_jamiyaFinished:'جمعية "{name}" اكتملت. تقدر تنشئ جمعية جديدة.',
+    a_gold:'عندك {g} غرام ذهب، قيمتها تقريباً {x} على سعر {p} للغرام.',
+    cat_groceries:'البقالة', cat_dining:'المطاعم والمقاهي', cat_transport:'المواصلات', cat_bills:'الفواتير',
+    cat_shopping:'التسوق', cat_transfers:'التحويلات', cat_jamiya:'الجمعية', cat_charity:'الزكاة والصدقات',
+    // jamiya
+    jamiyaTitle:'الجمعية', createJamiya:'إنشاء جمعية',
+    jamiyaIntro:'ادخار جماعي بدون فوائد: كل عضو يدفع قسط شهري، وكل شهر يستلم عضو واحد المبلغ كامل حسب الترتيب.',
+    jamiyaName:'اسم الجمعية', jamiyaNamePh:'مثال: جمعية الأهل', monthlyInstallment:'القسط الشهري (درهم)',
+    membersCount:'عدد الأعضاء', myOrder:'ترتيب استلامي', turnOpt:'الدور {n}', create:'إنشاء الجمعية',
+    monthOf:'الشهر {m} من {n}', pot:'مبلغ الاستلام', receiverNow:'المستلم هذا الشهر', yourTurn:'دورك',
+    payInstallment:'ادفع القسط · {x}', paidDone:'دفعت قسط هذا الشهر ✓', members:'الأعضاء وحالة الدفع',
+    you:'أنت', stPaid:'دفع', stPending:'لم يدفع', stReceiving:'يستلم الآن', stReceived:'استلم',
+    nextMonth:'إغلاق الشهر وتسليم المبلغ', deleteJamiya:'حذف الجمعية', deleteJamiyaQ:'حذف الجمعية؟',
+    deleteJamiyaMsg:'سيتم حذف بيانات الجمعية، والعمليات السابقة تبقى في سجل الحساب.',
+    jamiyaDoneMsg:'استلم جميع الأعضاء دورهم. مبروك! 🎉', newJamiya:'إنشاء جمعية جديدة',
+    errPayFirst:'ادفع قسطك أولاً قبل إغلاق الشهر', toastPaid:'تم دفع القسط ✓', toastMonthClosed:'تم تسليم المبلغ إلى {name}',
+    toastYouReceived:'استلمت {x} من الجمعية 🎉', errJName:'أدخل اسم الجمعية', jamiyaCreated:'تم إنشاء الجمعية',
+    paidCount:'دفع {a} من {b}', jamiyaDeleted:'تم حذف الجمعية',
+    // zakat
+    zakatTitle:'حاسبة الزكاة', zakatIntro:'الزكاة 2.5% من مجموع أموالك الزكوية إذا بلغت النصاب وحال عليها الحول.',
+    goldPrice:'سعر غرام الذهب', goldPriceSub:'د.إ للغرام — قابل للتعديل', cashLabel:'النقد', cashSub:'الحساب الجاري + أهداف الادخار',
+    goldLabel:'الذهب', goldSub:'{g} غ × سعر الغرام', investLabel:'الاستثمارات', investSub:'د.إ — قابل للتعديل',
+    totalWealth:'إجمالي الأموال الزكوية', nisab:'النصاب (85 غرام ذهب)', reachedNisab:'بلغت النصاب', belowNisab:'دون النصاب',
+    zakatDue:'الزكاة المستحقة (2.5%)', payZakat:'ادفع الزكاة', payZakatQ:'تأكيد دفع الزكاة',
+    payZakatMsg:'سيتم خصم {x} من حسابك الجاري وإخراجها كزكاة.', zakatPaidToast:'تقبّل الله زكاتك 🤲',
+    lastPaid:'آخر زكاة دفعتها: {x} · {d}', noZakat:'لا زكاة عليك حالياً لأن أموالك دون النصاب.',
+    zakatNote:'حاسبة تقديرية مبسّطة. للحالات الخاصة راجع جهة شرعية معتمدة.', zakatBreakdown:'أموالك الزكوية',
+    errPrice:'أدخل سعراً صحيحاً',
+    // savings
+    savingsTitle:'الادخار', goldBalance:'رصيد الذهب', pricePerGram:'سعر الغرام {x}', edit:'تعديل',
+    buyGold:'اشتر ذهب', goals:'أهداف الادخار', goal_wedding:'العرس', goal_hajj:'الحج', goal_car:'السيارة',
+    savedOf:'{a} من {b}', remaining:'المتبقي {x}', addAmount:'أضف مبلغ', achieved:'تحقق الهدف 🎉',
+    buyGoldTitle:'شراء ذهب', buyAmountAed:'المبلغ (درهم)', youGet:'ستحصل على', buyNow:'اشتر الآن',
+    goldBought:'تم شراء {g} غرام ذهب ✓', addToGoal:'إضافة إلى هدف {goal}', goalAdded:'تمت إضافة {x} إلى {goal}',
+    goldPriceTitle:'تعديل سعر غرام الذهب', save:'حفظ', priceSaved:'تم تحديث سعر الذهب', goldValue:'القيمة الحالية',
+    goalsTotal:'مجموع المدخرات', errGoalFull:'هذا الهدف مكتمل',
+    // profile
+    profile:'الملف الشخصي', yourName:'اسمك', nameSaved:'تم حفظ الاسم', resetData:'إعادة ضبط البيانات التجريبية',
+    resetQ:'إعادة ضبط البيانات؟', resetMsg:'سيرجع الرصيد والعمليات والجمعية والادخار لحالتها الأولى.',
+    resetDone:'تمت إعادة الضبط', demoNote:'نموذج أولي تجريبي — لا توجد أموال حقيقية',
+    close:'إغلاق', back:'رجوع', account:'رقم الحساب', language:'اللغة', langName:'English'
+  },
+  en:{
+    appName:'Shanasiya Bank', langBtn:'ع',
+    navHome:'Home', navAssistant:'Assistant', navJamiya:'Jamiya', navZakat:'Zakat', navSavings:'Savings',
+    morning:'Good morning', evening:'Good evening',
+    currentAccount:'Current account', transfer:'Transfer', deposit:'Deposit',
+    aiTip:'Smart assistant tip', askAssistant:'Ask the assistant',
+    goldSavings:'Gold savings', g:'g', grams:'grams',
+    recentTx:'Recent transactions', viewAll:'View all', allTx:'All transactions', noTx:'No transactions yet',
+    noJamiya:'No jamiya yet', createOne:'Create your jamiya',
+    turnNow:'Your turn is this month', turnIn:'Your turn in {n}', turnDone:'You received your turn', jamiyaFinished:'Jamiya completed',
+    paidThis:'Installment paid', unpaidThis:'Installment unpaid',
+    tipOver:'You went over your {cat} budget by {x} this month. Try cutting back next week and move the difference to your savings goals.',
+    tipJamiya:"Don't forget your jamiya installment ({x}) before the month ends.",
+    tipGoal:'You are {x} away from your {goal} goal. Adding AED 500 a month gets you there faster.',
+    tipGeneric:'Your spending is within budget this month 👏 Consider saving part of the surplus in gold.',
+    transferTitle:'Send money', chooseBeneficiary:'Choose a beneficiary', addBeneficiary:'Add new beneficiary',
+    newBeneficiary:'New beneficiary', fullName:'Full name', bankName:'Bank name', iban:'IBAN',
+    saveContinue:'Save & continue', amount:'Amount', note:'Note (optional)', continue:'Continue',
+    availableBal:'Available balance: {x}', confirmTransfer:'Confirm transfer', reviewDetails:'Review the details before confirming',
+    to:'To', bank:'Bank', fee:'Fee', free:'Free', total:'Total', confirm:'Confirm', cancel:'Cancel',
+    transferSuccess:'Transfer successful', transferSuccessSub:'{x} sent to {name}',
+    reference:'Reference', done:'Done', newBalance:'New balance', date:'Date',
+    errAmount:'Enter a valid amount greater than zero', errBalance:'Insufficient balance for this transaction',
+    errName:'Enter the beneficiary name', errBank:'Enter the bank name',
+    errIban:'Invalid IBAN: it starts with AE and has 23 characters', benSaved:'Beneficiary added',
+    depositTitle:'Deposit money', source:'Deposit source', srcCard:'Debit card', srcCardSub:'Visa •••• 7730',
+    srcBank:'Bank transfer', srcBankSub:'From an account at another bank', confirmDeposit:'Confirm deposit',
+    depositSuccess:'Deposit successful', depositSuccessSub:'{x} added to your current account', errMaxDeposit:'Maximum deposit is AED 100,000',
+    txTransfer:'Transfer to {name}', txDeposit:'Deposit from {src}', txJamiya:'{name} installment', txJamiyaPayout:'{name} payout',
+    txGold:'Gold purchase {g} g', txZakat:'Zakat payment', txGoal:'Savings: {goal}',
+    assistantTitle:'Smart assistant', monthSpending:'{month} spending', ofBudget:'of {x}', over:'Over',
+    noSpending:'No spending this month', spentTotal:'Total', chatTitle:'Ask the assistant',
+    botHello:"Hi {name}! I'm your money assistant. Pick a question and I'll answer from your account data.", clearChat:'Clear chat',
+    q_spent:'How much did I spend this month?', q_budget:'Where did I go over budget?', q_save:'How much can I save?',
+    q_zakat:'How much zakat do I owe?', q_jamiya:'When is my jamiya turn?', q_gold:'What is my gold worth?',
+    a_spent:'You spent {total} this month.\nBiggest category: {cat} at {x}.', a_spentNone:"You haven't spent anything this month yet 👌",
+    a_budgetOver:'You went over budget in:\n{list}', a_budgetOk:'Great! Every category is within budget this month ✅',
+    a_save:'Your income this month is {inc} and your spending is {sp}, leaving {left}.\nI suggest saving at least {w} (20% of income) in gold or your goals.',
+    a_saveNeg:'Your spending this month ({sp}) is higher than your income ({inc}). Cut non-essential spending before saving.',
+    a_zakatDue:'Your zakatable wealth is {total}, above the nisab ({nisab}).\nZakat due: {due}.',
+    a_zakatNo:'Your zakatable wealth is {total}, below the nisab ({nisab}), so no zakat is due right now.',
+    a_jamiyaNone:'You have no jamiya right now. You can create one from the "Jamiya" tab.',
+    a_jamiyaNow:'It\'s your turn this month in "{name}"! You will receive {pot} when the month closes.',
+    a_jamiyaIn:'You are number {turn} in "{name}", so your turn is in {n}. You will receive {pot}.',
+    a_jamiyaDone:'You already received your turn in "{name}" ✅ Keep paying installments for the others.',
+    a_jamiyaFinished:'"{name}" is complete. You can start a new jamiya.',
+    a_gold:'You hold {g} g of gold, worth about {x} at {p} per gram.',
+    cat_groceries:'Groceries', cat_dining:'Dining & cafés', cat_transport:'Transport', cat_bills:'Bills',
+    cat_shopping:'Shopping', cat_transfers:'Transfers', cat_jamiya:'Jamiya', cat_charity:'Zakat & charity',
+    jamiyaTitle:'Jamiya', createJamiya:'Create a jamiya',
+    jamiyaIntro:'Interest-free group saving: every member pays a monthly installment, and each month one member receives the full pot in order.',
+    jamiyaName:'Jamiya name', jamiyaNamePh:'e.g. Family jamiya', monthlyInstallment:'Monthly installment (AED)',
+    membersCount:'Number of members', myOrder:'My payout turn', turnOpt:'Turn {n}', create:'Create jamiya',
+    monthOf:'Month {m} of {n}', pot:'Payout amount', receiverNow:'Receiving this month', yourTurn:'Your turn',
+    payInstallment:'Pay installment · {x}', paidDone:'You paid this month ✓', members:'Members & payment status',
+    you:'You', stPaid:'Paid', stPending:'Pending', stReceiving:'Receiving', stReceived:'Received',
+    nextMonth:'Close month & pay out', deleteJamiya:'Delete jamiya', deleteJamiyaQ:'Delete jamiya?',
+    deleteJamiyaMsg:'The jamiya will be removed. Past transactions stay in your account history.',
+    jamiyaDoneMsg:'All members have received their turn. Congratulations! 🎉', newJamiya:'Create a new jamiya',
+    errPayFirst:'Pay your installment before closing the month', toastPaid:'Installment paid ✓', toastMonthClosed:'Pot paid out to {name}',
+    toastYouReceived:'You received {x} from the jamiya 🎉', errJName:'Enter the jamiya name', jamiyaCreated:'Jamiya created',
+    paidCount:'{a} of {b} paid', jamiyaDeleted:'Jamiya deleted',
+    zakatTitle:'Zakat calculator', zakatIntro:'Zakat is 2.5% of your zakatable wealth once it reaches the nisab and a lunar year has passed.',
+    goldPrice:'Gold price per gram', goldPriceSub:'AED per gram — editable', cashLabel:'Cash', cashSub:'Current account + savings goals',
+    goldLabel:'Gold', goldSub:'{g} g × gram price', investLabel:'Investments', investSub:'AED — editable',
+    totalWealth:'Total zakatable wealth', nisab:'Nisab (85 g of gold)', reachedNisab:'Nisab reached', belowNisab:'Below nisab',
+    zakatDue:'Zakat due (2.5%)', payZakat:'Pay zakat', payZakatQ:'Confirm zakat payment',
+    payZakatMsg:'{x} will be deducted from your current account and paid as zakat.', zakatPaidToast:'May Allah accept your zakat 🤲',
+    lastPaid:'Last zakat paid: {x} · {d}', noZakat:'No zakat is due because your wealth is below the nisab.',
+    zakatNote:'A simplified estimate. For special cases, consult a qualified Sharia authority.', zakatBreakdown:'Your zakatable wealth',
+    errPrice:'Enter a valid price',
+    savingsTitle:'Savings', goldBalance:'Gold balance', pricePerGram:'Price per gram {x}', edit:'Edit',
+    buyGold:'Buy gold', goals:'Savings goals', goal_wedding:'Wedding', goal_hajj:'Hajj', goal_car:'Car',
+    savedOf:'{a} of {b}', remaining:'{x} to go', addAmount:'Add money', achieved:'Goal reached 🎉',
+    buyGoldTitle:'Buy gold', buyAmountAed:'Amount (AED)', youGet:"You'll get", buyNow:'Buy now',
+    goldBought:'Bought {g} g of gold ✓', addToGoal:'Add to {goal} goal', goalAdded:'{x} added to {goal}',
+    goldPriceTitle:'Edit gold price per gram', save:'Save', priceSaved:'Gold price updated', goldValue:'Current value',
+    goalsTotal:'Total saved', errGoalFull:'This goal is complete',
+    profile:'Profile', yourName:'Your name', nameSaved:'Name saved', resetData:'Reset demo data',
+    resetQ:'Reset data?', resetMsg:'Your balance, transactions, jamiya and savings will return to their initial state.',
+    resetDone:'Data reset', demoNote:'Interactive prototype — no real money',
+    close:'Close', back:'Back', account:'Account number', language:'Language', langName:'العربية'
+  }
+};
+
+/* ============================================================
+   3. HELPERS (formatting, i18n, ids)
+   ============================================================ */
+const $ = (sel) => document.querySelector(sel);
+const round2 = (n) => Math.round(n * 100) / 100;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/** Escape user-entered text before inserting it into HTML. */
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/** Resolve a value that may be bilingual ({ar,en}) or a plain string. */
+function L(v, lang = S.lang){ return (v && typeof v === 'object') ? (v[lang] ?? v.ar ?? v.en) : v; }
+
+/** Translate a key in a given language, filling {placeholders}. */
+function tr(lang, key, params = {}){
+  let s = (I18N[lang] && I18N[lang][key]) ?? I18N.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => {
+    const v = params[k];
+    return v == null ? '' : (typeof v === 'object' ? L(v, lang) : v);
+  });
+}
+/** Translate in the current language. */
+const t = (key, params) => tr(S.lang, key, params);
+/** Build a bilingual title (stored with transactions so both languages render correctly). */
+const both = (key, params) => ({ ar: tr('ar', key, params), en: tr('en', key, params) });
+
+/** Format a number with thousands separators. Western digits in both languages (common in the UAE). */
+function fmt(n, dec = 2){
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec });
+}
+/** Format grams (up to 3 decimals). */
+const fmtG = (g) => Number(g).toLocaleString('en-US', { maximumFractionDigits:3 });
+
+/** Money as HTML, with the currency on the correct side and isolated bidi number. */
+function money(n, { sign = false, dec = 2 } = {}){
+  const s = sign ? (n > 0 ? '+' : n < 0 ? '−' : '') : (n < 0 ? '−' : '');
+  const num = `<bdi dir="ltr">${s}${fmt(Math.abs(n), dec)}</bdi>`;
+  return S.lang === 'ar' ? `${num} <span class="cur">د.إ</span>` : `<span class="cur">AED</span> ${num}`;
+}
+/** Money as plain text (for chat answers, toasts). */
+function moneyText(n, lang = S.lang, dec = 2){
+  const num = fmt(n, dec);
+  return lang === 'ar' ? `${num} د.إ` : `AED ${num}`;
+}
+
+/** Parse a user-typed number; accepts Arabic-Indic digits and thousands separators. */
+function parseNum(str){
+  if (str == null) return NaN;
+  const s = String(str)
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٫]/g, '.').replace(/[,\s٬]/g, '');
+  if (!/^\d*\.?\d+$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+
+function locale(){ return S.lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB'; }
+function fmtDate(iso, withTime = true){
+  const d = new Date(iso);
+  const opts = withTime ? { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' } : { day:'numeric', month:'short', year:'numeric' };
+  return new Intl.DateTimeFormat(locale(), opts).format(d);
+}
+function monthName(){ return new Intl.DateTimeFormat(locale(), { month:'long' }).format(new Date()); }
+
+/** "n months" with correct Arabic plural forms. */
+function monthsWord(n, lang = S.lang){
+  if (lang === 'ar'){
+    if (n === 1) return 'شهر واحد';
+    if (n === 2) return 'شهرين';
+    if (n <= 10) return `${n} أشهر`;
+    return `${n} شهر`;
+  }
+  return n === 1 ? '1 month' : `${n} months`;
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/** Inline SVG icon set (stroke icons, 24×24). */
+const ICONS = {
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  spark:'<path d="M11 3l1.9 4.9L17.8 9.8l-4.9 1.9L11 16.6l-1.9-4.9L4.2 9.8l4.9-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.7.3 4.5 2.6 4.5 5.8"/>',
+  zakat:'<circle cx="14.5" cy="7" r="3.5"/><path d="M14.5 5.6v2.8"/><path d="M3 14h3.5l3.8.1c1 0 1.7.8 1.7 1.7H8.5"/><path d="M6.5 20H14l6.6-4.2c-.5-1-1.7-1.4-2.7-.9L13 17"/><path d="M3 12.5v9"/>',
+  gem:'<path d="M6.5 4h11L21 9l-9 11L3 9z"/><path d="M3 9h18"/><path d="M9.5 4 12 20l2.5-16"/>',
+  send:'<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+  down:'<path d="M17 7 7 17"/><path d="M16 17H7V8"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+  card:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h4"/>',
+  bank:'<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>',
+  cart:'<path d="M3 4h2.5l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  food:'<path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M18 21V3c-2.2 1.2-3.5 4-3.5 7.5V13H18"/>',
+  car:'<path d="M4 16v-4l2.5-5h11L20 12v4z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M4 12h16"/>',
+  bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+  bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  wallet:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z"/><path d="M4 7V6a2 2 0 0 1 2-2h10"/><circle cx="16" cy="13.5" r="1.2"/>',
+  ring:'<circle cx="12" cy="14.5" r="6"/><path d="M9 3.5h6l-1.5 3.5h-3z"/>',
+  kaaba:'<path d="M4 8l8-4 8 4v10l-8 3-8-3z"/><path d="M4 8l8 3 8-3"/><path d="M12 11v10"/><path d="M4 11.5l8 3 8-3"/>',
+  goldbar:'<path d="M3 19l2.5-6h13L21 19z"/><path d="M7.5 13 9 8.5h6l1.5 4.5"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
+};
+function ic(name, cls = ''){ return `<svg class="svg ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`; }
+
+/* ============================================================
+   4. STATE (demo data + localStorage persistence)
+   ============================================================ */
+
+/** Date inside the current month, `daysAgo` days back (clamped to the 1st and to "now"). */
+function seedDate(daysAgo, hour){
+  const now = new Date();
+  let d = new Date(now); d.setDate(now.getDate() - daysAgo); d.setHours(hour, (daysAgo * 7) % 60, 0, 0);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0);
+  if (d < monthStart) d = new Date(monthStart.getTime() + (hour * 60 + daysAgo) * 60000);
+  if (d > now) d = new Date(now.getTime() - (30 - hour) * 60000 - daysAgo * 1000);
+  return d.toISOString();
+}
+
+function defaultState(){
+  const tx = [
+    // [category, title, amount, daysAgo, hour]
+    ['income',    {ar:'الراتب الشهري', en:'Monthly salary'},                    18000, 29, 8],
+    ['bills',     {ar:'فاتورة الكهرباء والماء', en:'Electricity & water bill'},  -420, 26, 10],
+    ['bills',     {ar:'فاتورة الإنترنت والهاتف', en:'Internet & phone bill'},    -299, 25, 11],
+    ['transfers', {ar:'تحويل إلى فاطمة الشامسي', en:'Transfer to Fatima Al Shamsi'}, -1500, 22, 13],
+    ['groceries', {ar:'هايبرماركت', en:'Hypermarket'},                          -612, 20, 19],
+    ['transport', {ar:'محطة وقود', en:'Fuel station'},                          -180, 17, 8],
+    ['dining',    {ar:'مطعم مندي', en:'Mandi restaurant'},                      -410, 14, 21],
+    ['shopping',  {ar:'محل ملابس', en:'Clothing store'},                        -540, 11, 18],
+    ['groceries', {ar:'سوق الخضار', en:'Vegetable market'},                     -385, 8, 10],
+    ['dining',    {ar:'مقهى', en:'Café'},                                        -58, 5, 9],
+    ['transport', {ar:'تاكسي', en:'Taxi'},                                       -64, 3, 22],
+    ['dining',    {ar:'مطعم مشويات', en:'Grill restaurant'},                   -230, 2, 20],
+    ['dining',    {ar:'مقهى', en:'Café'},                                        -146, 1, 16]
+  ].map(([cat, title, amount, daysAgo, hour]) => ({ id:uid(), cat, title, amount, date:seedDate(daysAgo, hour) }));
+
+  return {
+    lang: 'ar',
+    user: { name: {ar:'حمد', en:'Hamad'} },
+    balance: 12450,
+    tx,
+    beneficiaries: [
+      { id:'b1', name:{ar:'فاطمة الشامسي', en:'Fatima Al Shamsi'}, bank:{ar:'بنك الشناصية', en:'Shanasiya Bank'}, iban:'AE070330000012345678901' },
+      { id:'b2', name:{ar:'سالم الكعبي', en:'Salem Al Kaabi'},     bank:{ar:'مصرف الواحة', en:'Al Waha Bank'},      iban:'AE460260001015432987654' },
+      { id:'b3', name:{ar:'مؤسسة المسكن العقارية', en:'Al Maskan Real Estate'}, bank:{ar:'مصرف السدرة', en:'Sidra Bank'}, iban:'AE220350000098765432109' }
+    ],
+    jamiya: buildJamiya({ar:'جمعية العائلة', en:'Family Jamiya'}, 2000, 8, 5, 3),
+    gold: { grams: 12.5, price: 480 },     // grams held, AED per gram (editable)
+    investments: 25000,                    // AED, editable in zakat screen
+    zakatPaid: null,                       // { amount, date }
+    goals: [
+      { key:'wedding', target:60000, saved:18500 },
+      { key:'hajj',    target:35000, saved:9200 },
+      { key:'car',     target:90000, saved:22000 }
+    ],
+    chat: []
+  };
+}
+
+/**
+ * Create a jamiya. Members are ordered by payout turn; one of them is "me".
+ * `startMonth` > 1 is used for the seeded demo jamiya (earlier members already received).
+ */
+function buildJamiya(name, monthly, count, myTurn, startMonth = 1){
+  const others = shuffle(NAME_POOL).slice(0, count - 1);
+  const members = [];
+  for (let turn = 1, oi = 0; turn <= count; turn++){
+    members.push(turn === myTurn
+      ? { me:true, turn, paid:false, received:false }
+      : { name:others[oi++], turn, paid:false, received:false });
+  }
+  members.forEach(m => { m.received = m.turn < startMonth; });
+  const j = { id:uid(), name, monthly, month:startMonth, members };
+  randomizeOthersPaid(j);
+  return j;
+}
+/** Demo: some of the other members have already paid this month. */
+function randomizeOthersPaid(j){
+  j.members.forEach(m => { if (!m.me) m.paid = Math.random() < 0.6; });
+}
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      const s = JSON.parse(raw);
+      if (s && typeof s.balance === 'number') return Object.assign(defaultState(), s);
+    }
+  } catch (e) { /* corrupted storage → fall back to defaults */ }
+  return defaultState();
+}
+function save(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* storage full / private mode */ }
+}
+
+/** Persistent app data. */
+let S = loadState();
+/** Transient UI state (not persisted). */
+const UI = { tab:'home', flow:null, sheet:null, scrollChat:false };
+
+/** Record a transaction (negative = money out). */
+function addTx(cat, amount, title){
+  S.tx.unshift({ id:uid(), cat, amount:round2(amount), title, date:new Date().toISOString() });
+  if (S.tx.length > 300) S.tx.length = 300;
+}
+const sortedTx = () => S.tx.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+
+/* ============================================================
+   5. DERIVED DATA (spending, zakat, jamiya, goals)
+   ============================================================ */
+function isThisMonth(iso){
+  const d = new Date(iso), n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+}
+
+/** This month's spending by budget category + income. */
+function monthStats(){
+  const byCat = {}; let spent = 0, income = 0;
+  for (const x of S.tx){
+    if (!isThisMonth(x.date)) continue;
+    if (x.amount < 0 && BUDGETS[x.cat] != null){ byCat[x.cat] = (byCat[x.cat] || 0) - x.amount; spent -= x.amount; }
+    if (x.amount > 0 && (x.cat === 'income' || x.cat === 'deposit')) income += x.amount;
+  }
+  return { byCat, spent:round2(spent), income:round2(income) };
+}
+function overBudget(){
+  const { byCat } = monthStats();
+  return Object.keys(byCat).filter(c => !COMMITMENTS.includes(c) && byCat[c] > BUDGETS[c])
+    .map(c => ({ cat:c, spent:byCat[c], over:round2(byCat[c] - BUDGETS[c]) }))
+    .sort((a, b) => b.over - a.over);
+}
+
+const goalsTotal = () => S.goals.reduce((s, g) => s + g.saved, 0);
+
+function zakatCalc(){
+  const price = S.gold.price;
+  const cash = round2(S.balance + goalsTotal());
+  const gold = round2(S.gold.grams * price);
+  const inv = round2(S.investments);
+  const total = round2(cash + gold + inv);
+  const nisab = round2(NISAB_GRAMS * price);
+  const due = total >= nisab ? round2(total * ZAKAT_RATE) : 0;
+  return { price, cash, gold, inv, total, nisab, due };
+}
+
+/** Jamiya helpers. */
+const jMe = (j) => j.members.find(m => m.me);
+const jFinished = (j) => j.month > j.members.length;
+const jReceiver = (j) => j.members[j.month - 1];
+const jPot = (j) => j.monthly * j.members.length;
+const memberName = (m, lang = S.lang) => m.me ? `${L(S.user.name, lang)} (${tr(lang, 'you')})` : L(m.name, lang);
+
+/** Short status line for my jamiya turn. */
+function jTurnText(j, lang = S.lang){
+  if (jFinished(j)) return tr(lang, 'jamiyaFinished');
+  const me = jMe(j);
+  if (me.received) return tr(lang, 'turnDone');
+  if (me.turn === j.month) return tr(lang, 'turnNow');
+  return tr(lang, 'turnIn', { n:monthsWord(me.turn - j.month, lang) });
+}
+
+/** Personalised tip for the home screen. */
+function homeTip(){
+  const over = overBudget();
+  if (over.length) return t('tipOver', { cat:t('cat_' + over[0].cat), x:moneyText(over[0].over) });
+  const j = S.jamiya;
+  if (j && !jFinished(j) && !jMe(j).paid) return t('tipJamiya', { x:moneyText(j.monthly) });
+  const open = S.goals.filter(g => g.saved < g.target).sort((a, b) => (b.saved / b.target) - (a.saved / a.target))[0];
+  if (open) return t('tipGoal', { x:moneyText(open.target - open.saved), goal:t('goal_' + open.key) });
+  return t('tipGeneric');
+}
+
+/* ============================================================
+   6. ASSISTANT ANSWERS (computed from demo data, in a given language)
+   ============================================================ */
+const QUESTIONS = ['spent', 'budget', 'save', 'zakat', 'jamiya', 'gold'];
+
+function answer(q, lang){
+  const m = (n) => moneyText(n, lang);
+  switch (q){
+    case 'spent': {
+      const { byCat, spent } = monthStats();
+      const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+      if (!top) return tr(lang, 'a_spentNone');
+      return tr(lang, 'a_spent', { total:m(spent), cat:tr(lang, 'cat_' + top[0]), x:m(top[1]) });
+    }
+    case 'budget': {
+      const over = overBudget();
+      if (!over.length) return tr(lang, 'a_budgetOk');
+      const list = over.map(o => `• ${tr(lang, 'cat_' + o.cat)}: +${m(o.over)}`).join('\n');
+      return tr(lang, 'a_budgetOver', { list });
+    }
+    case 'save': {
+      const { spent, income } = monthStats();
+      const left = round2(income - spent);
+      if (left <= 0) return tr(lang, 'a_saveNeg', { sp:m(spent), inc:m(income) });
+      return tr(lang, 'a_save', { inc:m(income), sp:m(spent), left:m(left), w:m(Math.min(left, round2(income * 0.2))) });
+    }
+    case 'zakat': {
+      const z = zakatCalc();
+      return tr(lang, z.due > 0 ? 'a_zakatDue' : 'a_zakatNo', { total:m(z.total), nisab:m(z.nisab), due:m(z.due) });
+    }
+    case 'jamiya': {
+      const j = S.jamiya;
+      if (!j) return tr(lang, 'a_jamiyaNone');
+      const name = L(j.name, lang), pot = m(jPot(j)), me = jMe(j);
+      if (jFinished(j)) return tr(lang, 'a_jamiyaFinished', { name });
+      if (me.received) return tr(lang, 'a_jamiyaDone', { name });
+      if (me.turn === j.month) return tr(lang, 'a_jamiyaNow', { name, pot });
+      return tr(lang, 'a_jamiyaIn', { name, pot, turn:me.turn, n:monthsWord(me.turn - j.month, lang) });
+    }
+    case 'gold':
+      return tr(lang, 'a_gold', { g:fmtG(S.gold.grams), x:m(S.gold.grams * S.gold.price), p:m(S.gold.price) });
+  }
+  return '';
+}
+
+/* ============================================================
+   7. VIEWS — shared pieces
+   ============================================================ */
+const langBtn = () => `<button class="lang-btn" data-act="toggleLang" aria-label="${t('language')}">${t('langBtn')}</button>`;
+
+function header(title, backAct){
+  return `<header class="top">
+    ${backAct ? `<button class="icon-btn" data-act="${backAct}" aria-label="${t('back')}">${ic('back', 'flip')}</button>` : ''}
+    <h1>${title}</h1>${langBtn()}
+  </header>`;
+}
+
+function nav(){
+  const tabs = [['home','home','navHome'], ['assistant','spark','navAssistant'], ['jamiya','users','navJamiya'], ['zakat','zakat','navZakat'], ['savings','gem','navSavings']];
+  return `<nav class="nav">${tabs.map(([id, icon, label]) =>
+    `<button class="${UI.tab === id ? 'active' : ''}" data-act="go" data-tab="${id}" aria-label="${t(label)}">
+      <span class="nav-ic">${ic(icon)}</span>${t(label)}
+    </button>`).join('')}</nav>`;
+}
+
+function txRow(x){
+  const cls = x.amount > 0 ? 'in' : (x.cat === 'savings' ? 'gold' : '');
+  return `<div class="tx">
+    <div class="tx-ic ${cls}">${ic(CAT_ICON[x.cat] || 'wallet')}</div>
+    <div class="tx-main"><div class="tx-title">${esc(L(x.title))}</div><div class="tx-date">${fmtDate(x.date)}</div></div>
+    <div class="tx-amt ${x.amount > 0 ? 'pos' : 'neg'}">${money(x.amount, { sign:true })}</div>
+  </div>`;
+}
+
+/** Quick-amount chips that fill a given input. */
+function amountChips(target, values){
+  return `<div class="chips center">${values.map(v => `<button type="button" class="chip" data-act="setAmount" data-target="${target}" data-v="${v}"><bdi>${fmt(v, 0)}</bdi></button>`).join('')}</div>`;
+}
+
+/* ============================================================
+   8. VIEW — Home
+   ============================================================ */
+function viewHome(){
+  const name = L(S.user.name);
+  const hour = new Date().getHours();
+  const j = S.jamiya;
+  const recent = sortedTx().slice(0, 5);
+
+  const jamiyaMini = j
+    ? `<button class="mini" data-act="go" data-tab="jamiya">
+        <span class="mini-ic">${ic('users')}</span>
+        <span class="t">${esc(L(j.name))}</span>
+        <b>${money(j.monthly, { dec:0 })}</b>
+        <span class="t">${jTurnText(j)}</span>
+        ${jFinished(j) ? '' : `<span class="pill ${jMe(j).paid ? 'ok' : 'warn'}">${t(jMe(j).paid ? 'paidThis' : 'unpaidThis')}</span>`}
+      </button>`
+    : `<button class="mini" data-act="go" data-tab="jamiya">
+        <span class="mini-ic">${ic('users')}</span><span class="t">${t('jamiyaTitle')}</span>
+        <b>${t('noJamiya')}</b><span class="link">${t('createOne')} ${ic('chev', 'flip')}</span>
+      </button>`;
+
+  return `
+  <header class="top">
+    <button class="avatar" data-act="openSheet" data-sheet="profile" aria-label="${t('profile')}">${esc(name.trim().charAt(0) || '؟')}</button>
+    <div class="greet"><small>${t(hour < 12 ? 'morning' : 'evening')}</small><strong>${esc(name)}</strong></div>
+    ${langBtn()}
+  </header>
+  <main class="content">
+    <section class="balance-card">
+      <div class="bc-label">${t('currentAccount')}</div>
+      <div class="bc-num">${money(S.balance)}</div>
+      <div class="bc-iban">AE07 0330 •••• •••• 4821</div>
+      <div class="bc-actions">
+        <button class="btn-light" data-act="startTransfer">${ic('send')} ${t('transfer')}</button>
+        <button class="btn-goldfill" data-act="startDeposit">${ic('down')} ${t('deposit')}</button>
+      </div>
+    </section>
+
+    <section class="card tip">
+      <div class="tip-head">${ic('spark')} ${t('aiTip')}</div>
+      <p>${esc(homeTip())}</p>
+      <button class="link" data-act="go" data-tab="assistant">${t('askAssistant')} ${ic('chev', 'flip')}</button>
+    </section>
+
+    <div class="grid2">
+      ${jamiyaMini}
+      <button class="mini gold" data-act="go" data-tab="savings">
+        <span class="mini-ic">${ic('goldbar')}</span>
+        <span class="t">${t('goldSavings')}</span>
+        <b><bdi>${fmtG(S.gold.grams)}</bdi> ${t('g')}</b>
+        <span class="t">≈ ${money(S.gold.grams * S.gold.price, { dec:0 })}</span>
+      </button>
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h2>${t('recentTx')}</h2>
+        <button class="link" data-act="openSheet" data-sheet="allTx">${t('viewAll')}</button></div>
+      <div class="tx-list">${recent.length ? recent.map(txRow).join('') : `<div class="empty">${t('noTx')}</div>`}</div>
+    </section>
+    <p class="demo-note">${t('demoNote')}</p>
+  </main>`;
+}
+
+/* ============================================================
+   9. VIEW — Transfer flow (select → new → amount → confirm → success)
+   ============================================================ */
+function stepsBar(i, n){ return `<div class="steps">${Array.from({ length:n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`; }
+const maskIban = (iban) => `${iban.slice(0, 4)} •••• ${iban.slice(-4)}`;
+const initial = (s) => esc(String(s).trim().charAt(0));
+
+function viewTransfer(){
+  const f = UI.flow;
+  const ben = S.beneficiaries.find(b => b.id === f.benId);
+
+  if (f.step === 'select') return header(t('transferTitle'), 'exitFlow') + stepsBar(0, 3) + `
+    <main class="content">
+      <h2 class="section-title">${t('chooseBeneficiary')}</h2>
+      <div>
+        ${S.beneficiaries.map(b => `
+          <button class="ben" data-act="pickBen" data-id="${b.id}">
+            <span class="ben-av">${initial(L(b.name))}</span>
+            <span class="ben-main"><b>${esc(L(b.name))}</b><span>${esc(L(b.bank))} · <bdi dir="ltr">${maskIban(b.iban)}</bdi></span></span>
+            ${ic('chev', 'flip')}
+          </button>`).join('')}
+        <button class="ben add" data-act="newBen">
+          <span class="ben-av">${ic('plus')}</span><span class="ben-main"><b>${t('addBeneficiary')}</b></span>
+        </button>
+      </div>
+    </main>`;
+
+  if (f.step === 'new') return header(t('newBeneficiary'), 'flowBack') + stepsBar(0, 3) + `
+    <main class="content">
+      <form class="card form" data-submit="saveBen" novalidate>
+        <div class="field"><label for="nb-name">${t('fullName')}</label><input id="nb-name" class="input" autocomplete="name" maxlength="40"></div>
+        <div class="field"><label for="nb-bank">${t('bankName')}</label><input id="nb-bank" class="input" maxlength="40"></div>
+        <div class="field"><label for="nb-iban">${t('iban')}</label><input id="nb-iban" class="input ltr" placeholder="AE07 0000 0000 0000 0000 000" autocapitalize="characters" maxlength="34"></div>
+        <button class="btn" type="submit">${t('saveContinue')}</button>
+      </form>
+    </main>`;
+
+  if (f.step === 'amount') return header(t('transferTitle'), 'flowBack') + stepsBar(1, 3) + `
+    <main class="content">
+      <div class="ben selected" style="pointer-events:none">
+        <span class="ben-av">${initial(L(ben.name))}</span>
+        <span class="ben-main"><b>${esc(L(ben.name))}</b><span>${esc(L(ben.bank))} · <bdi dir="ltr">${maskIban(ben.iban)}</bdi></span></span>
+      </div>
+      <form class="card form" data-submit="trContinue" novalidate>
+        <div class="field"><label for="tr-amount">${t('amount')}</label>
+          <input id="tr-amount" class="input big" inputmode="decimal" placeholder="0.00" value="${esc(f.amount ?? '')}"></div>
+        <p class="hint">${t('availableBal', { x:moneyText(S.balance) })}</p>
+        ${amountChips('tr-amount', [100, 500, 1000, 2500])}
+        <div class="field"><label for="tr-note">${t('note')}</label><input id="tr-note" class="input" maxlength="60" value="${esc(f.note ?? '')}"></div>
+        <button class="btn" type="submit">${t('continue')}</button>
+      </form>
+    </main>`;
+
+  if (f.step === 'confirm') return header(t('confirmTransfer'), 'flowBack') + stepsBar(2, 3) + `
+    <main class="content">
+      <section class="card">
+        <p class="hint">${t('reviewDetails')}</p>
+        <div class="big-amt">${money(f.amount)}</div>
+        <div class="summary">
+          <div class="line"><span>${t('to')}</span><span>${esc(L(ben.name))}</span></div>
+          <div class="line"><span>${t('bank')}</span><span>${esc(L(ben.bank))}</span></div>
+          <div class="line"><span>IBAN</span><span><bdi dir="ltr">${maskIban(ben.iban)}</bdi></span></div>
+          ${f.note ? `<div class="line"><span>${t('note').replace(/ \(.*\)/, '')}</span><span>${esc(f.note)}</span></div>` : ''}
+          <div class="line"><span>${t('fee')}</span><span>${t('free')}</span></div>
+          <div class="line total"><span>${t('total')}</span><span>${money(f.amount)}</span></div>
+        </div>
+      </section>
+      <button class="btn" data-act="trConfirm">${ic('check')} ${t('confirm')}</button>
+      <button class="btn ghost" data-act="exitFlow">${t('cancel')}</button>
+    </main>`;
+
+  // success
+  return header(t('transferTitle')) + `
+    <main class="content">
+      <section class="card success">
+        <div class="success-ic">${ic('check')}</div>
+        <h2>${t('transferSuccess')}</h2>
+        <p class="muted">${t('transferSuccessSub', { x:moneyText(f.amount), name:L(ben.name) })}</p>
+        <div class="summary" style="width:100%">
+          <div class="line"><span>${t('reference')}</span><span><bdi dir="ltr">${f.ref}</bdi></span></div>
+          <div class="line"><span>${t('date')}</span><span>${fmtDate(f.at)}</span></div>
+          <div class="line"><span>${t('newBalance')}</span><span>${money(S.balance)}</span></div>
+        </div>
+      </section>
+      <button class="btn" data-act="exitFlow">${t('done')}</button>
+    </main>`;
+}
+
+/* ============================================================
+   10. VIEW — Deposit flow (amount + source → confirm → success)
+   ============================================================ */
+function viewDeposit(){
+  const f = UI.flow;
+  const srcLabel = f.source === 'card' ? t('srcCard') : t('srcBank');
+
+  if (f.step === 'amount') return header(t('depositTitle'), 'exitFlow') + stepsBar(0, 2) + `
+    <main class="content">
+      <form class="card form" data-submit="depContinue" novalidate>
+        <div class="field"><label for="dep-amount">${t('amount')}</label>
+          <input id="dep-amount" class="input big" inputmode="decimal" placeholder="0.00" value="${esc(f.amount ?? '')}"></div>
+        ${amountChips('dep-amount', [500, 1000, 2000, 5000])}
+        <div class="field"><label>${t('source')}</label>
+          <div class="src">
+            ${[['card','card','srcCard','srcCardSub'], ['bank','bank','srcBank','srcBankSub']].map(([id, icon, l, sub]) => `
+              <button type="button" class="ben ${f.source === id ? 'selected' : ''}" data-act="pickSource" data-src="${id}">
+                <span class="ben-av" style="background:var(--pri-soft);color:var(--pri)">${ic(icon)}</span>
+                <span class="ben-main"><b>${t(l)}</b><span>${t(sub)}</span></span>
+                <span class="check-dot"></span>
+              </button>`).join('')}
+          </div>
+        </div>
+        <button class="btn" type="submit">${t('continue')}</button>
+      </form>
+    </main>`;
+
+  if (f.step === 'confirm') return header(t('confirmDeposit'), 'flowBack') + stepsBar(1, 2) + `
+    <main class="content">
+      <section class="card">
+        <p class="hint">${t('reviewDetails')}</p>
+        <div class="big-amt">${money(f.amount)}</div>
+        <div class="summary">
+          <div class="line"><span>${t('source')}</span><span>${srcLabel}</span></div>
+          <div class="line"><span>${t('to')}</span><span>${t('currentAccount')}</span></div>
+          <div class="line"><span>${t('fee')}</span><span>${t('free')}</span></div>
+          <div class="line total"><span>${t('total')}</span><span>${money(f.amount)}</span></div>
+        </div>
+      </section>
+      <button class="btn" data-act="depConfirm">${ic('check')} ${t('confirm')}</button>
+      <button class="btn ghost" data-act="exitFlow">${t('cancel')}</button>
+    </main>`;
+
+  return header(t('depositTitle')) + `
+    <main class="content">
+      <section class="card success">
+        <div class="success-ic">${ic('check')}</div>
+        <h2>${t('depositSuccess')}</h2>
+        <p class="muted">${t('depositSuccessSub', { x:moneyText(f.amount) })}</p>
+        <div class="summary" style="width:100%">
+          <div class="line"><span>${t('reference')}</span><span><bdi dir="ltr">${f.ref}</bdi></span></div>
+          <div class="line"><span>${t('source')}</span><span>${srcLabel}</span></div>
+          <div class="line"><span>${t('newBalance')}</span><span>${money(S.balance)}</span></div>
+        </div>
+      </section>
+      <button class="btn" data-act="exitFlow">${t('done')}</button>
+    </main>`;
+}
+
+/* ============================================================
+   11. VIEW — Smart assistant
+   ============================================================ */
+function viewAssistant(){
+  const { byCat, spent } = monthStats();
+  const cats = Object.keys(BUDGETS).filter(c => byCat[c]).sort((a, b) => byCat[b] - byCat[a]);
+
+  const bars = cats.length ? cats.map(c => {
+    const pct = Math.min(100, byCat[c] / BUDGETS[c] * 100);
+    const over = !COMMITMENTS.includes(c) && byCat[c] > BUDGETS[c];
+    return `<div class="cat-row">
+      <div class="between">
+        <span class="cat-name">${ic(CAT_ICON[c])}${t('cat_' + c)} ${over ? `<span class="pill warn">${t('over')}</span>` : ''}</span>
+        <span class="cat-amt"><b>${money(byCat[c], { dec:0 })}</b> ${t('ofBudget', { x:fmt(BUDGETS[c], 0) })}</span>
+      </div>
+      <div class="bar ${over ? 'over' : ''}"><i style="width:${pct.toFixed(1)}%"></i></div>
+    </div>`;
+  }).join('') : `<div class="empty">${t('noSpending')}</div>`;
+
+  const msgs = [`<div class="msg bot">${esc(t('botHello', { name:L(S.user.name) }))}</div>`]
+    .concat(S.chat.map(m => `<div class="msg ${m.from}">${esc(L(m.text))}</div>`)).join('');
+
+  return header(t('assistantTitle')) + `
+  <main class="content">
+    <section class="card">
+      <div class="card-head"><h2>${t('monthSpending', { month:monthName() })}</h2>
+        <span class="small muted">${t('spentTotal')}: <b style="color:var(--ink)">${money(spent, { dec:0 })}</b></span></div>
+      ${bars}
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>${ic('spark')} ${t('chatTitle')}</h2>
+        ${S.chat.length ? `<button class="link" data-act="clearChat">${ic('trash')} ${t('clearChat')}</button>` : ''}</div>
+      <div class="chat" id="chat">${msgs}</div>
+      <div class="chips">${QUESTIONS.map(q => `<button class="chip" data-act="askQ" data-q="${q}">${t('q_' + q)}</button>`).join('')}</div>
+    </section>
+  </main>`;
+}
+
+/* ============================================================
+   12. VIEW — Jamiya (create / current / finished)
+   ============================================================ */
+function viewJamiya(){
+  const j = S.jamiya;
+  if (!j) return header(t('jamiyaTitle')) + `
+    <main class="content">
+      <section class="card">
+        <div class="card-head"><h2>${t('createJamiya')}</h2></div>
+        <p class="muted small" style="margin-bottom:14px">${t('jamiyaIntro')}</p>
+        <form class="form" data-submit="createJamiya" novalidate>
+          <div class="field"><label for="jm-name">${t('jamiyaName')}</label><input id="jm-name" class="input" maxlength="30" placeholder="${t('jamiyaNamePh')}"></div>
+          <div class="field"><label for="jm-monthly">${t('monthlyInstallment')}</label><input id="jm-monthly" class="input ltr" inputmode="decimal" value="1000"></div>
+          <div class="grid2">
+            <div class="field"><label for="jm-count">${t('membersCount')}</label>
+              <select id="jm-count" class="input">${Array.from({ length:11 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="field"><label for="jm-turn">${t('myOrder')}</label>
+              <select id="jm-turn" class="input">${turnOptions(6, 1)}</select></div>
+          </div>
+          <button class="btn" type="submit">${ic('plus')} ${t('create')}</button>
+        </form>
+      </section>
+    </main>`;
+
+  const n = j.members.length;
+  const me = jMe(j);
+
+  if (jFinished(j)) return header(t('jamiyaTitle')) + `
+    <main class="content">
+      <section class="hero">
+        <div class="muted-w">${esc(L(j.name))}</div>
+        <h2 style="margin:6px 0">${t('jamiyaFinished')} 🎉</h2>
+        <p class="muted-w">${t('jamiyaDoneMsg')}</p>
+        <button class="btn hero-btn" data-act="deleteJamiya">${ic('plus')} ${t('newJamiya')}</button>
+      </section>
+      ${membersCard(j)}
+    </main>`;
+
+  const receiver = jReceiver(j);
+  const paidCount = j.members.filter(m => m.paid).length;
+
+  return header(t('jamiyaTitle')) + `
+  <main class="content">
+    <section class="hero">
+      <div class="between"><h2>${esc(L(j.name))}</h2><span class="pill gold">${t('monthOf', { m:j.month, n })}</span></div>
+      <div class="muted-w" style="margin-top:10px">${t('pot')}</div>
+      <div class="big">${money(jPot(j))}</div>
+      <div class="hero-stats">
+        <div><small>${t('monthlyInstallment').replace(/ \(.*\)/, '')}</small><b>${money(j.monthly)}</b></div>
+        <div><small>${t('receiverNow')}</small><b>${esc(memberName(receiver))}</b></div>
+        <div><small>${t('yourTurn')}</small><b>${t('turnOpt', { n:me.turn })}</b></div>
+        <div><small>${t('members')}</small><b>${t('paidCount', { a:paidCount, b:n })}</b></div>
+      </div>
+      <p class="muted-w" style="margin-top:12px">${jTurnText(j)}</p>
+      ${me.paid
+        ? `<button class="btn hero-btn" style="opacity:.75;pointer-events:none">${t('paidDone')}</button>`
+        : `<button class="btn hero-btn" data-act="payInstallment">${ic('check')} ${t('payInstallment', { x:moneyText(j.monthly) })}</button>`}
+    </section>
+    ${membersCard(j)}
+    <button class="btn secondary" data-act="jamiyaNext">${ic('refresh')} ${t('nextMonth')}</button>
+    <button class="btn danger-ghost" data-act="askDeleteJamiya">${ic('trash')} ${t('deleteJamiya')}</button>
+  </main>`;
+}
+
+function turnOptions(count, selected){
+  return Array.from({ length:count }, (_, i) => i + 1)
+    .map(n => `<option value="${n}" ${n === selected ? 'selected' : ''}>${t('turnOpt', { n })}</option>`).join('');
+}
+
+function membersCard(j){
+  const finished = jFinished(j);
+  return `<section class="card">
+    <div class="card-head"><h2>${t('members')}</h2></div>
+    ${j.members.map(m => {
+      const isNow = !finished && m.turn === j.month;
+      let st;
+      if (isNow) st = `<span class="pill gold">${t('stReceiving')}</span>`;
+      else if (m.received) st = `<span class="pill grey">${t('stReceived')}</span>`;
+      else st = '';
+      const pay = finished ? '' : `<span class="pill ${m.paid ? 'ok' : 'warn'}">${m.paid ? '✓ ' + t('stPaid') : t('stPending')}</span>`;
+      return `<div class="member ${m.me ? 'me' : ''} ${isNow ? 'now' : ''}">
+        <span class="turn-no">${m.turn}</span><span class="name">${esc(memberName(m))}</span>${st}${pay}
+      </div>`;
+    }).join('')}
+  </section>`;
+}
+
+/* ============================================================
+   13. VIEW — Zakat calculator (updates live while typing)
+   ============================================================ */
+function viewZakat(){
+  const z = zakatCalc();
+  return header(t('zakatTitle')) + `
+  <main class="content">
+    <p class="muted small">${t('zakatIntro')}</p>
+    <section class="card">
+      <div class="card-head"><h2>${t('zakatBreakdown')}</h2><span id="zk-status"></span></div>
+      <div class="zk-line">
+        <div class="lbl"><b>${t('goldPrice')}</b><span>${t('goldPriceSub')}</span></div>
+        <input id="zk-price" class="input" inputmode="decimal" value="${S.gold.price}" aria-label="${t('goldPrice')}">
+      </div>
+      <div class="zk-line">
+        <div class="lbl"><b>${t('cashLabel')}</b><span>${t('cashSub')}</span></div>
+        <div class="val">${money(z.cash)}</div>
+      </div>
+      <div class="zk-line">
+        <div class="lbl"><b>${t('goldLabel')}</b><span>${t('goldSub', { g:fmtG(S.gold.grams) })}</span></div>
+        <div class="val" id="zk-gold"></div>
+      </div>
+      <div class="zk-line">
+        <div class="lbl"><b>${t('investLabel')}</b><span>${t('investSub')}</span></div>
+        <input id="zk-inv" class="input" inputmode="decimal" value="${S.investments}" aria-label="${t('investLabel')}">
+      </div>
+    </section>
+    <section class="card">
+      <div class="summary">
+        <div class="line"><span>${t('totalWealth')}</span><span id="zk-total"></span></div>
+        <div class="line"><span>${t('nisab')}</span><span id="zk-nisab"></span></div>
+      </div>
+      <div class="zk-due">
+        <div class="small muted" style="margin-top:8px">${t('zakatDue')}</div>
+        <div class="big-amt" id="zk-due"></div>
+        <p class="hint" id="zk-none">${t('noZakat')}</p>
+      </div>
+      <button class="btn gold" id="zk-pay" data-act="askPayZakat">${ic('heart')} ${t('payZakat')}</button>
+      ${S.zakatPaid ? `<p class="hint" style="margin-top:12px">${t('lastPaid', { x:moneyText(S.zakatPaid.amount), d:fmtDate(S.zakatPaid.date, false) })}</p>` : ''}
+    </section>
+    <p class="demo-note">${t('zakatNote')}</p>
+  </main>`;
+}
+
+/** Refresh the computed parts of the zakat screen without re-rendering inputs (keeps focus). */
+function updateZakatDom(){
+  if (!$('#zk-total')) return;
+  const z = zakatCalc();
+  $('#zk-gold').innerHTML = money(z.gold);
+  $('#zk-total').innerHTML = money(z.total);
+  $('#zk-nisab').innerHTML = money(z.nisab);
+  $('#zk-due').innerHTML = money(z.due);
+  $('#zk-status').innerHTML = z.due > 0
+    ? `<span class="pill ok">${ic('check')} ${t('reachedNisab')}</span>`
+    : `<span class="pill grey">${t('belowNisab')}</span>`;
+  $('#zk-status .svg') && ($('#zk-status .svg').style.cssText = 'width:14px;height:14px');
+  $('#zk-pay').hidden = !(z.due > 0);
+  $('#zk-none').hidden = z.due > 0;
+}
+
+/* ============================================================
+   14. VIEW — Savings (gold + goals)
+   ============================================================ */
+function viewSavings(){
+  const g = S.gold;
+  return header(t('savingsTitle')) + `
+  <main class="content">
+    <section class="hero goldbg">
+      <div class="between"><span class="muted-w">${t('goldBalance')}</span>${ic('goldbar')}</div>
+      <div class="big"><bdi>${fmtG(g.grams)}</bdi> <span class="cur">${t('grams')}</span></div>
+      <div class="hero-stats">
+        <div><small>${t('goldValue')}</small><b>${money(g.grams * g.price)}</b></div>
+        <div><small>${t('goldPrice')}</small>
+          <b class="between">${money(g.price, { dec:0 })}
+            <button class="link" style="color:#fff" data-act="openSheet" data-sheet="goldPrice" aria-label="${t('edit')}">${ic('edit')}</button></b></div>
+      </div>
+      <button class="btn hero-btn" data-act="openSheet" data-sheet="goldBuy">${ic('plus')} ${t('buyGold')}</button>
+    </section>
+
+    <div class="between" style="margin-top:4px">
+      <h2 class="section-title" style="margin:0">${t('goals')}</h2>
+      <span class="small muted">${t('goalsTotal')}: <b style="color:var(--ink)">${money(goalsTotal(), { dec:0 })}</b></span>
+    </div>
+    ${S.goals.map(goal => {
+      const pct = Math.min(100, goal.saved / goal.target * 100);
+      const done = goal.saved >= goal.target;
+      return `<section class="card goal">
+        <div class="goal-top">
+          <span class="goal-ic">${ic(GOAL_ICON[goal.key])}</span>
+          <div class="t"><b>${t('goal_' + goal.key)}</b><span>${t('savedOf', { a:moneyText(goal.saved, S.lang, 0), b:moneyText(goal.target, S.lang, 0) })}</span></div>
+          <span class="pct"><bdi>${Math.floor(pct)}%</bdi></span>
+        </div>
+        <div class="bar gold"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="between">
+          <span class="small muted">${done ? t('achieved') : t('remaining', { x:moneyText(goal.target - goal.saved, S.lang, 0) })}</span>
+          ${done ? '' : `<button class="btn sm secondary" style="width:auto;padding:0 16px" data-act="openSheet" data-sheet="goalAdd" data-goal="${goal.key}">${ic('plus')} ${t('addAmount')}</button>`}
+        </div>
+      </section>`;
+    }).join('')}
+  </main>`;
+}
+
+/* ============================================================
+   15. BOTTOM SHEETS
+   ============================================================ */
+function sheetFrame(title, body){
+  return `<div class="backdrop" data-act="closeSheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2>${title}</h2><button class="icon-btn" data-act="closeSheet" aria-label="${t('close')}">${ic('x')}</button></div>
+    ${body}
+  </div>`;
+}
+
+function sheetHtml(sh){
+  switch (sh.type){
+    case 'allTx': {
+      const list = sortedTx();
+      return sheetFrame(t('allTx'), `<div class="tx-list">${list.length ? list.map(txRow).join('') : `<div class="empty">${t('noTx')}</div>`}</div>`);
+    }
+    case 'profile':
+      return sheetFrame(t('profile'), `
+        <form class="form" data-submit="saveName" novalidate>
+          <div class="field"><label for="pf-name">${t('yourName')}</label><input id="pf-name" class="input" maxlength="24" value="${esc(L(S.user.name))}"></div>
+          <button class="btn" type="submit">${t('save')}</button>
+        </form>
+        <div class="summary" style="margin:14px 0">
+          <div class="line"><span>${t('account')}</span><span><bdi dir="ltr">AE07 0330 •••• •••• 4821</bdi></span></div>
+          <div class="line"><span>${t('language')}</span><span><button class="link" data-act="toggleLang">${t('langName')}</button></span></div>
+        </div>
+        <button class="btn danger-ghost" data-act="askReset">${ic('refresh')} ${t('resetData')}</button>
+        <p class="demo-note" style="margin-top:12px">${t('demoNote')}</p>`);
+    case 'goldBuy':
+      return sheetFrame(t('buyGoldTitle'), `
+        <form class="form" data-submit="buyGold" novalidate>
+          <div class="field"><label for="gb-amount">${t('buyAmountAed')}</label>
+            <input id="gb-amount" class="input big" inputmode="decimal" placeholder="0.00"></div>
+          ${amountChips('gb-amount', [500, 1000, 2500, 5000])}
+          <div class="summary">
+            <div class="line"><span>${t('pricePerGram', { x:'' })}</span><span>${money(S.gold.price)}</span></div>
+            <div class="line total"><span>${t('youGet')}</span><span id="gb-grams"><bdi>0</bdi> ${t('g')}</span></div>
+          </div>
+          <p class="hint">${t('availableBal', { x:moneyText(S.balance) })}</p>
+          <button class="btn gold" type="submit">${t('buyNow')}</button>
+        </form>`);
+    case 'goldPrice':
+      return sheetFrame(t('goldPriceTitle'), `
+        <form class="form" data-submit="saveGoldPrice" novalidate>
+          <div class="field"><label for="gp-price">${t('goldPriceSub')}</label>
+            <input id="gp-price" class="input big" inputmode="decimal" value="${S.gold.price}"></div>
+          <button class="btn" type="submit">${t('save')}</button>
+        </form>`);
+    case 'goalAdd': {
+      const goal = S.goals.find(g => g.key === sh.goal);
+      return sheetFrame(t('addToGoal', { goal:t('goal_' + goal.key) }), `
+        <form class="form" data-submit="addToGoal" novalidate>
+          <div class="field"><label for="ga-amount">${t('amount')}</label>
+            <input id="ga-amount" class="input big" inputmode="decimal" placeholder="0.00"></div>
+          ${amountChips('ga-amount', [100, 500, 1000, 2000])}
+          <p class="hint">${t('remaining', { x:moneyText(goal.target - goal.saved) })} · ${t('availableBal', { x:moneyText(S.balance) })}</p>
+          <button class="btn gold" type="submit">${t('addAmount')}</button>
+        </form>`);
+    }
+    case 'confirm':
+      return sheetFrame(t(sh.title), `
+        <p class="muted" style="margin-bottom:18px">${esc(sh.msg)}</p>
+        <div class="btn-row">
+          <button class="btn ghost" data-act="closeSheet">${t('cancel')}</button>
+          <button class="btn ${sh.danger ? 'danger' : ''}" data-act="${sh.act}">${t('confirm')}</button>
+        </div>`);
+  }
+  return '';
+}
+
+/* ============================================================
+   16. RENDER
+   ============================================================ */
+const app = $('#app');
+
+function render(scrollTop = false){
+  let html;
+  if (UI.flow) html = UI.flow.kind === 'transfer' ? viewTransfer() : viewDeposit();
+  else html = ({ home:viewHome, assistant:viewAssistant, jamiya:viewJamiya, zakat:viewZakat, savings:viewSavings })[UI.tab]() + nav();
+  app.innerHTML = html;
+  app.classList.toggle('in-flow', !!UI.flow);
+  if (UI.tab === 'zakat' && !UI.flow) updateZakatDom();
+  if (scrollTop) window.scrollTo(0, 0);
+  if (UI.scrollChat){
+    UI.scrollChat = false;
+    const last = $('#chat')?.lastElementChild;
+    last && last.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+}
+
+function renderSheet(){
+  const root = $('#sheet-root');
+  root.innerHTML = UI.sheet ? sheetHtml(UI.sheet) : '';
+  document.body.style.overflow = UI.sheet ? 'hidden' : '';
+}
+
+function applyLang(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = S.lang === 'ar' ? 'بنك الشناصية' : 'Shanasiya Bank';
+}
+
+let toastTimer;
+function toast(msg, kind = ''){
+  const el = $('#toast');
+  el.textContent = msg; el.className = `toast show ${kind}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 2600);
+}
+const fail = (key, params) => { toast(t(key, params), 'err'); return false; };
+
+/** Read and validate a positive amount from an input; marks the input invalid on error. */
+function readAmount(id){
+  const el = document.getElementById(id);
+  const v = round2(parseNum(el.value));
+  const ok = Number.isFinite(v) && v > 0;
+  el.classList.toggle('invalid', !ok);
+  if (!ok){ fail('errAmount'); el.focus(); return null; }
+  return v;
+}
+
+function openConfirm(title, msg, act, danger = false){
+  UI.sheet = { type:'confirm', title, msg, act, danger };
+  renderSheet();
+}
+const closeSheet = () => { UI.sheet = null; renderSheet(); };
+const newRef = () => 'SB' + Date.now().toString().slice(-10);
+
+/* ============================================================
+   17. ACTIONS (every button maps to one of these via data-act)
+   ============================================================ */
+const ACTIONS = {
+  /* --- navigation / language --- */
+  go(d){ UI.tab = d.tab; UI.flow = null; render(true); },
+  toggleLang(){
+    S.lang = S.lang === 'ar' ? 'en' : 'ar';
+    save(); applyLang(); render(); renderSheet();
+  },
+  openSheet(d){ UI.sheet = { type:d.sheet, goal:d.goal }; renderSheet(); setTimeout(() => $('.sheet input.big')?.focus(), 300); },
+  closeSheet,
+  setAmount(d){
+    const el = document.getElementById(d.target);
+    el.value = d.v; el.classList.remove('invalid');
+    el.dispatchEvent(new Event('input', { bubbles:true }));
+  },
+
+  /* --- transfer flow --- */
+  startTransfer(){ UI.flow = { kind:'transfer', step:'select' }; render(true); },
+  exitFlow(){ UI.flow = null; render(true); },
+  flowBack(){
+    const f = UI.flow;
+    if (f.kind === 'transfer'){
+      if (f.step === 'amount'){ f.amount = $('#tr-amount').value; f.note = $('#tr-note').value; }
+      f.step = ({ new:'select', amount:'select', confirm:'amount' })[f.step] || 'select';
+    } else {
+      f.step = 'amount';
+    }
+    render(true);
+  },
+  pickBen(d){ Object.assign(UI.flow, { benId:d.id, step:'amount', amount:'', note:'' }); render(true); },
+  newBen(){ UI.flow.step = 'new'; render(true); },
+  saveBen(){
+    const name = $('#nb-name').value.trim();
+    const bank = $('#nb-bank').value.trim();
+    const iban = $('#nb-iban').value.replace(/\s+/g, '').toUpperCase();
+    $('#nb-name').classList.toggle('invalid', !name);
+    $('#nb-bank').classList.toggle('invalid', !bank);
+    const ibanOk = /^AE\d{21}$/.test(iban);
+    $('#nb-iban').classList.toggle('invalid', !ibanOk);
+    if (!name) return fail('errName');
+    if (!bank) return fail('errBank');
+    if (!ibanOk) return fail('errIban');
+    const b = { id:uid(), name, bank, iban };
+    S.beneficiaries.push(b); save();
+    toast(t('benSaved'), 'ok');
+    Object.assign(UI.flow, { benId:b.id, step:'amount', amount:'', note:'' });
+    render(true);
+  },
+  trContinue(){
+    const amount = readAmount('tr-amount');
+    if (amount == null) return;
+    if (amount > S.balance){ $('#tr-amount').classList.add('invalid'); return fail('errBalance'); }
+    Object.assign(UI.flow, { amount, note:$('#tr-note').value.trim(), step:'confirm' });
+    render(true);
+  },
+  trConfirm(){
+    const f = UI.flow;
+    const ben = S.beneficiaries.find(b => b.id === f.benId);
+    if (f.amount > S.balance) return fail('errBalance');   // re-check (balance could have changed)
+    S.balance = round2(S.balance - f.amount);
+    addTx('transfers', -f.amount, both('txTransfer', { name:ben.name }));
+    save();
+    Object.assign(f, { step:'success', ref:newRef(), at:new Date().toISOString() });
+    render(true);
+  },
+
+  /* --- deposit flow --- */
+  startDeposit(){ UI.flow = { kind:'deposit', step:'amount', source:'card', amount:'' }; render(true); },
+  pickSource(d){ UI.flow.amount = $('#dep-amount').value; UI.flow.source = d.src; render(); },
+  depContinue(){
+    const amount = readAmount('dep-amount');
+    if (amount == null) return;
+    if (amount > 100000){ $('#dep-amount').classList.add('invalid'); return fail('errMaxDeposit'); }
+    Object.assign(UI.flow, { amount, step:'confirm' });
+    render(true);
+  },
+  depConfirm(){
+    const f = UI.flow;
+    S.balance = round2(S.balance + f.amount);
+    const src = f.source === 'card' ? both('srcCard') : both('srcBank');
+    addTx('deposit', f.amount, both('txDeposit', { src }));
+    save();
+    Object.assign(f, { step:'success', ref:newRef() });
+    render(true);
+  },
+
+  /* --- assistant --- */
+  askQ(d){
+    S.chat.push({ from:'me', text:both('q_' + d.q) });
+    S.chat.push({ from:'bot', text:{ ar:answer(d.q, 'ar'), en:answer(d.q, 'en') } });
+    if (S.chat.length > 40) S.chat.splice(0, S.chat.length - 40);
+    save(); UI.scrollChat = true; render();
+  },
+  clearChat(){ S.chat = []; save(); render(); },
+
+  /* --- jamiya --- */
+  createJamiya(){
+    const nameEl = $('#jm-name');
+    const name = nameEl.value.trim();
+    nameEl.classList.toggle('invalid', !name);
+    if (!name) return fail('errJName');
+    const monthly = readAmount('jm-monthly');
+    if (monthly == null) return;
+    const count = parseInt($('#jm-count').value, 10);
+    const turn = Math.min(count, parseInt($('#jm-turn').value, 10));
+    S.jamiya = buildJamiya(name, monthly, count, turn);
+    save(); toast(t('jamiyaCreated'), 'ok'); render(true);
+  },
+  payInstallment(){
+    const j = S.jamiya, me = jMe(j);
+    if (me.paid) return;
+    if (j.monthly > S.balance) return fail('errBalance');
+    S.balance = round2(S.balance - j.monthly);
+    me.paid = true;
+    addTx('jamiya', -j.monthly, both('txJamiya', { name:j.name }));
+    save(); toast(t('toastPaid'), 'ok'); render();
+  },
+  jamiyaNext(){
+    const j = S.jamiya, me = jMe(j);
+    if (!me.paid) return fail('errPayFirst');
+    const receiver = jReceiver(j);
+    receiver.received = true;
+    if (receiver.me){
+      S.balance = round2(S.balance + jPot(j));
+      addTx('income', jPot(j), both('txJamiyaPayout', { name:j.name }));
+      toast(t('toastYouReceived', { x:moneyText(jPot(j)) }), 'ok');
+    } else {
+      toast(t('toastMonthClosed', { name:memberName(receiver) }), 'ok');
+    }
+    j.month++;
+    j.members.forEach(m => { m.paid = false; });
+    if (!jFinished(j)) randomizeOthersPaid(j);
+    save(); render(true);
+  },
+  askDeleteJamiya(){ openConfirm('deleteJamiyaQ', t('deleteJamiyaMsg'), 'deleteJamiya', true); },
+  deleteJamiya(){
+    const wasOpen = UI.sheet;
+    S.jamiya = null; save(); closeSheet();
+    if (wasOpen) toast(t('jamiyaDeleted'));
+    render(true);
+  },
+
+  /* --- zakat --- */
+  askPayZakat(){
+    const z = zakatCalc();
+    if (z.due <= 0) return;
+    openConfirm('payZakatQ', t('payZakatMsg', { x:moneyText(z.due) }), 'payZakat');
+  },
+  payZakat(){
+    const z = zakatCalc();
+    closeSheet();
+    if (z.due > S.balance) return fail('errBalance');
+    S.balance = round2(S.balance - z.due);
+    addTx('charity', -z.due, both('txZakat'));
+    S.zakatPaid = { amount:z.due, date:new Date().toISOString() };
+    save(); toast(t('zakatPaidToast'), 'ok'); render();
+  },
+
+  /* --- savings --- */
+  buyGold(){
+    const amount = readAmount('gb-amount');
+    if (amount == null) return;
+    if (amount > S.balance){ $('#gb-amount').classList.add('invalid'); return fail('errBalance'); }
+    const grams = Math.round(amount / S.gold.price * 1000) / 1000;
+    S.balance = round2(S.balance - amount);
+    S.gold.grams = Math.round((S.gold.grams + grams) * 1000) / 1000;
+    addTx('savings', -amount, both('txGold', { g:fmtG(grams) }));
+    save(); closeSheet(); toast(t('goldBought', { g:fmtG(grams) }), 'ok'); render();
+  },
+  saveGoldPrice(){
+    const price = readAmount('gp-price');
+    if (price == null) return;
+    S.gold.price = price; save(); closeSheet(); toast(t('priceSaved'), 'ok'); render();
+  },
+  addToGoal(){
+    const goal = S.goals.find(g => g.key === UI.sheet.goal);
+    const amount = readAmount('ga-amount');
+    if (amount == null) return;
+    if (amount > S.balance){ $('#ga-amount').classList.add('invalid'); return fail('errBalance'); }
+    S.balance = round2(S.balance - amount);
+    goal.saved = round2(goal.saved + amount);
+    addTx('savings', -amount, both('txGoal', { goal:both('goal_' + goal.key) }));
+    save(); closeSheet(); toast(t('goalAdded', { x:moneyText(amount), goal:t('goal_' + goal.key) }), 'ok'); render();
+  },
+
+  /* --- profile --- */
+  saveName(){
+    const el = $('#pf-name'); const name = el.value.trim();
+    el.classList.toggle('invalid', !name);
+    if (!name) return fail('errName');
+    S.user.name = name; save(); closeSheet(); toast(t('nameSaved'), 'ok'); render();
+  },
+  askReset(){ openConfirm('resetQ', t('resetMsg'), 'resetData', true); },
+  resetData(){
+    const lang = S.lang;
+    S = defaultState(); S.lang = lang;
+    save(); UI.tab = 'home'; UI.flow = null; closeSheet(); toast(t('resetDone'), 'ok'); render(true);
+  }
+};
+
+/* ============================================================
+   18. EVENT WIRING (event delegation)
+   ============================================================ */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn){ e.preventDefault(); fn(el.dataset, el); }
+});
+
+// Forms: submit (button or keyboard "Go") calls the action named in data-submit
+document.addEventListener('submit', (e) => {
+  const fn = ACTIONS[e.target.dataset.submit];
+  e.preventDefault();
+  fn && fn(e.target.dataset);
+});
+
+// Live updates while typing
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'zk-price' || el.id === 'zk-inv'){
+    const v = parseNum(el.value);
+    const ok = Number.isFinite(v) && (el.id === 'zk-price' ? v > 0 : v >= 0);
+    el.classList.toggle('invalid', !ok);
+    if (ok){
+      if (el.id === 'zk-price') S.gold.price = round2(v); else S.investments = round2(v);
+      save(); updateZakatDom();
+    }
+  }
+  if (el.id === 'gb-amount'){
+    const v = parseNum(el.value);
+    const g = Number.isFinite(v) && v > 0 ? Math.round(v / S.gold.price * 1000) / 1000 : 0;
+    $('#gb-grams').innerHTML = `<bdi>${fmtG(g)}</bdi> ${t('g')}`;
+  }
+  if (el.classList.contains('invalid') && !el.id.startsWith('zk-')) el.classList.remove('invalid');
+});
+
+// Jamiya form: the turn list follows the number of members
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'jm-count'){
+    const n = parseInt(e.target.value, 10);
+    const cur = Math.min(n, parseInt($('#jm-turn').value, 10) || 1);
+    $('#jm-turn').innerHTML = turnOptions(n, cur);
+  }
+});
+
+// Escape closes a sheet (keyboard / desktop testing)
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && UI.sheet) closeSheet(); });
+
+// Keep data in sync if the app is open in two tabs
+window.addEventListener('storage', (e) => { if (e.key === STORE_KEY){ S = loadState(); applyLang(); render(); renderSheet(); } });
+
+/* ============================================================
+   19. PWA — icons drawn on a canvas + manifest generated at runtime
+   (keeps everything inside this single HTML file)
+   ============================================================ */
+function drawIcon(size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'); const u = size / 64;
+  // full-bleed green background (works as a "maskable" icon)
+  const grd = x.createLinearGradient(0, 0, size, size);
+  grd.addColorStop(0, '#13705E'); grd.addColorStop(1, '#0A4237');
+  x.fillStyle = grd; x.fillRect(0, 0, size, size);
+  // gold arch
+  x.strokeStyle = '#B8862B'; x.lineWidth = 5 * u; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(19 * u, 48 * u); x.lineTo(19 * u, 31 * u); x.arc(32 * u, 31 * u, 13 * u, Math.PI, 0); x.lineTo(45 * u, 48 * u); x.stroke();
+  // white dot (coin) inside
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(32 * u, 37 * u, 5 * u, 0, Math.PI * 2); x.fill();
+  return c.toDataURL('image/png');
+}
+
+function setupPWA(){
+  try {
+    $('#apple-icon').href = drawIcon(180);
+    const start = location.href.split('#')[0];
+    const manifest = {
+      name:'بنك الشناصية · Shanasiya Bank', short_name:'الشناصية', lang:'ar', dir:'rtl',
+      start_url:start, display:'standalone', orientation:'portrait',
+      background_color:'#F5F4EF', theme_color:'#F5F4EF',
+      icons:[
+        { src:drawIcon(192), sizes:'192x192', type:'image/png', purpose:'any' },
+        { src:drawIcon(512), sizes:'512x512', type:'image/png', purpose:'any maskable' }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type:'application/manifest+json' });
+    $('#manifest-link').href = URL.createObjectURL(blob);
+  } catch (e) { /* PWA is optional; the app works without it */ }
+}
+
+/* ============================================================
+   20. BOOT
+   ============================================================ */
+applyLang();
+setupPWA();
+render();
+</script>
+</body>
+</html>
