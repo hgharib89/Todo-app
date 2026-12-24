@@ -1,0 +1,52 @@
+{
+ "started": "2026-12-24T02:45:58.422829Z",
+ "dry_run": false,
+ "stores": {
+  "union-coop-1071": {
+   "store": "تعاونية الاتحاد",
+   "flyers": []
+  },
+  "carrefour-hyper-1049": {
+   "store": "كارفور",
+   "flyers": []
+  },
+  "lulu-1047": {
+   "store": "لولو هايبرماركت",
+   "flyers": [
+    {
+     "id": "507059",
+     "url": "https://clicflyer.com/shoppers/en/oman/dubai/flyers/lulu-seasonal-delights-offers--507059",
+     "until": "2026-12-25",
+     "skipped": "already read"
+    }
+   ]
+  },
+  "nesto-1100": {
+   "store": "نستو",
+   "flyers": []
+  },
+  "choithrams-1046": {
+   "store": "تشويترامز",
+   "flyers": []
+  },
+  "emirates-co-op-1056": {
+   "store": "جمعية الإمارات التعاونية",
+   "flyers": []
+  },
+  "grandiose-supermarket-1354": {
+   "store": "جرانديوز",
+   "flyers": []
+  },
+  "adcoop-1059": {
+   "store": "تعاونية أبوظبي",
+   "flyers": []
+  },
+  "sharjah-coop": {
+   "store": "جمعية الشارقة التعاونية",
+   "site": "https://www.sharjahcoop.ae",
+   "offers": 453
+  }
+ },
+ "removed_flyers": [],
+ "finished": "2026-12-24T02:47:52.122355Z"
+}
